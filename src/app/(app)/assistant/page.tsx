@@ -1,17 +1,57 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PlanGate } from "@/components/billing/plan-gate";
-import { ModuleEmptyState } from "@/components/module-empty-state";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { findNavItem } from "@/config/navigation";
+import { AssistantView } from "@/features/assistant/components/assistant-view";
+import { isAssistantConfigured } from "@/features/assistant/config";
+import { countRequestsThisMonth, getConversation, getMessages, listConversations } from "@/features/assistant/queries";
+import { toolLabel } from "@/features/assistant/tools";
+import { toChatItems } from "@/features/assistant/transcript";
+import { canWrite, getModuleContext } from "@/features/shared/context";
+import { getCurrentBilling } from "@/lib/billing/server";
+import { idSchema } from "@/features/shared/validation";
 
 const item = findNavItem("/assistant");
 
 export const metadata: Metadata = { title: item.title };
 
-export default function Page() {
+type SearchParams = Promise<{ c?: string | string[] }>;
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <PlanGate feature="aiAssistant" page={{ title: item.title, description: item.description }}>
-      <ModuleEmptyState item={item} />
-    </PlanGate>
+    <Suspense fallback={<PageSkeleton />}>
+      <PlanGate feature="aiAssistant" page={{ title: item.title, description: item.description }}>
+        <AssistantContent searchParams={searchParams} />
+      </PlanGate>
+    </Suspense>
+  );
+}
+
+async function AssistantContent({ searchParams }: { searchParams: SearchParams }) {
+  const [{ c }, ctx, billing] = await Promise.all([searchParams, getModuleContext(), getCurrentBilling()]);
+  const requestedId = idSchema.safeParse(Array.isArray(c) ? c[0] : c);
+
+  const [conversations, used, active] = await Promise.all([
+    listConversations(ctx),
+    countRequestsThisMonth(ctx),
+    requestedId.success ? getConversation(ctx, requestedId.data) : Promise.resolve(null),
+  ]);
+  const messages = active ? toChatItems(await getMessages(ctx, active.id), toolLabel) : [];
+
+  return (
+    <AssistantView
+      // Remount the chat when switching conversations so state never leaks between them.
+      key={active?.id ?? "new"}
+      conversations={conversations}
+      activeId={active?.id ?? null}
+      initialMessages={messages}
+      missingConversation={requestedId.success && !active}
+      configured={isAssistantConfigured()}
+      canWrite={canWrite(ctx.role)}
+      usage={{ used, limit: billing.entitlements.limits.aiRequestsPerMonth }}
+      userName={billing.user.fullName}
+    />
   );
 }
