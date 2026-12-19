@@ -12,8 +12,11 @@ All-in-one business workspace: finances, projects, tasks, CRM, inventory, team, 
 - Onboarding to create a first workspace, workspace switcher, create more workspaces
 - App shell: collapsible sidebar (Ctrl/Cmd + B), mobile drawer, light / dark / system theme
 - Settings: profile name, workspace rename (owner/admin), member list, theme
-- Module pages (Finances, Projects, Tasks, CRM, Inventory, Team, Analytics, Documents, AI Assistant) show an honest "in development" state
+- Module pages (Finances, Projects, Tasks, CRM, Inventory, Team, Analytics, Documents) show an honest "in development" state
+- AI Assistant (Business and up): chat that answers questions about tasks, projects and CRM data and can create or update tasks and log notes, using Claude with tool calls that run under the signed-in user's permissions. See "AI assistant" below
 - Stripe subscriptions per workspace (Free, Pro, Business, Enterprise): public `/pricing` page, Checkout, customer portal, plan changes with proration, webhook sync, and plan gates on CRM, Inventory and AI Assistant
+- Inventory (Business plan and up): products, stock per location from an append-only movement ledger (receive, issue, transfer, count), low-stock alerts, suppliers as CRM companies, reorder tasks
+- Team: member roles on every plan; employee directory, departments, managers and time off requests with approvals on Pro and up
 
 ## Run it locally (Windows)
 
@@ -103,6 +106,15 @@ Plans, prices, limits and which features each plan includes live in `src/lib/bil
 Deployed: add a webhook endpoint at `https://<your-domain>/api/stripe/webhook` in **Developers > Webhooks** with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused` and `customer.subscription.resumed`, and use its signing secret.
 
 **Gating a feature:** wrap the page in `<PlanGate feature="crm">` to show an upgrade prompt, and call `await requireFeature("crm")` (or `requireWithinLimit("members", n)`) in every server action or route handler for it. In SQL policies, `public.workspace_plan(workspace_id)` returns the effective plan.
+
+## AI assistant
+
+1. Create an API key in the Claude Console (**Settings > API keys**) and put it in `ANTHROPIC_API_KEY` in `.env.local`. Restart `pnpm dev`. The key stays on the server.
+2. Put the workspace on the Business or Enterprise plan (see Billing), then open **AI Assistant**.
+
+How it works: `POST /api/assistant/chat` checks the plan (`aiAssistant`) and the monthly `aiRequestsPerMonth` limit, then runs a tool loop with Claude (`claude-opus-5-5`, override with `ANTHROPIC_MODEL`) and streams the answer. Every tool queries Supabase with the user's own session, so RLS limits it to data that user can see; viewers get read-only tools. Conversations are private to each user (`ai_conversations`, `ai_messages`), and each question adds a row to `ai_usage_events`.
+
+**Giving the assistant a new module:** add `src/features/assistant/tools/<module>.ts` exporting an array of `defineTool({...})` tools (Zod input schema, `kind: "read" | "write"`, optional plan `feature`), then add it to `ALL_TOOLS` in `src/features/assistant/tools/index.ts`.
 
 ## Multi-tenancy rules for new modules
 
