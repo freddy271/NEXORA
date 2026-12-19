@@ -104,6 +104,26 @@ with x as (
   insert into public.ai_conversations (workspace_id, title) values ((select v from t_ids where k='ws_a'), 'Mine') returning id
 ) insert into t_ids select 'conv_a2', id from x;
 
+-- The AI provider defaults to Claude, accepts Gemini, rejects anything else,
+-- and can't be switched after the conversation starts.
+do $$ declare conv uuid; begin
+  if (select provider from public.ai_conversations where id = (select v from t_ids where k='conv_a2')) <> 'anthropic' then
+    raise exception 'provider should default to anthropic';
+  end if;
+  insert into public.ai_conversations (workspace_id, title, provider)
+  values ((select v from t_ids where k='ws_a'), 'Free', 'gemini') returning id into conv;
+  update public.ai_conversations set title = 'Renamed' where id = conv;
+  begin
+    update public.ai_conversations set provider = 'anthropic' where id = conv;
+    raise exception 'changing the provider should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.ai_conversations (workspace_id, title, provider) values ((select v from t_ids where k='ws_a'), 'Bad', 'openai');
+    raise exception 'unknown providers should fail';
+  exception when check_violation then null; end;
+  delete from public.ai_conversations where id = conv;
+end $$;
+
 -- ...but cannot write into someone else's conversation, as themselves or as the owner.
 do $$ begin
   begin

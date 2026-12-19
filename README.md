@@ -109,10 +109,15 @@ Deployed: add a webhook endpoint at `https://<your-domain>/api/stripe/webhook` i
 
 ## AI assistant
 
-1. Create an API key in the Claude Console (**Settings > API keys**) and put it in `ANTHROPIC_API_KEY` in `.env.local`. Restart `pnpm dev`. The key stays on the server.
+The assistant runs on either Google Gemini (free tier, no credit card) or Claude (paid). Set one key in `.env.local` and restart `pnpm dev`. Keys stay on the server.
+
+1. **Free:** create a key at [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. The free tier has low rate limits (check yours at aistudio.google.com/rate-limit; the daily quota resets at midnight Pacific), and Google may use free-tier prompts and answers to improve its products, with human reviewers. Use a paid key for real customer data.
+   **Paid:** create a key in the Claude Console (**Settings > API keys**) and set `ANTHROPIC_API_KEY`.
 2. Put the workspace on the Business or Enterprise plan (see Billing), then open **AI Assistant**.
 
-How it works: `POST /api/assistant/chat` checks the plan (`aiAssistant`) and the monthly `aiRequestsPerMonth` limit, then runs a tool loop with Claude (`claude-opus-5-5`, override with `ANTHROPIC_MODEL`) and streams the answer. Every tool queries Supabase with the user's own session, so RLS limits it to data that user can see; viewers get read-only tools. Conversations are private to each user (`ai_conversations`, `ai_messages`), and each question adds a row to `ai_usage_events`.
+If both keys are set, new conversations use Claude unless `AI_PROVIDER=gemini`. Each conversation remembers its provider (`ai_conversations.provider`) and continues on it, because stored messages are in that provider's format.
+
+How it works: `POST /api/assistant/chat` checks the plan (`aiAssistant`) and the monthly `aiRequestsPerMonth` limit, then runs a tool loop with the conversation's provider (`src/features/assistant/providers/`: Gemini `gemini-3.8-flash`, override with `GEMINI_MODEL`; Claude `claude-opus-5-5`, override with `ANTHROPIC_MODEL`) and streams the answer. Every tool queries Supabase with the user's own session, so RLS limits it to data that user can see; viewers get read-only tools. Conversations are private to each user (`ai_conversations`, `ai_messages`), and each question adds a row to `ai_usage_events`.
 
 **Giving the assistant a new module:** add `src/features/assistant/tools/<module>.ts` exporting an array of `defineTool({...})` tools (Zod input schema, `kind: "read" | "write"`, optional plan `feature`), then add it to `ALL_TOOLS` in `src/features/assistant/tools/index.ts`.
 

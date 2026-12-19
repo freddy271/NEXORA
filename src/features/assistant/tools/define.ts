@@ -61,12 +61,17 @@ function compact(value: unknown): unknown {
   return value;
 }
 
+/** The tool's input as a plain JSON schema (object), shared by every AI provider. */
+export function toJsonSchema(tool: AssistantTool): Record<string, unknown> {
+  const schema = compact(z.toJSONSchema(tool.input, { io: "input" })) as Record<string, unknown>;
+  return { ...schema, type: "object" };
+}
+
 export function toApiTool(tool: AssistantTool): Anthropic.Beta.BetaTool {
-  const schema = compact(z.toJSONSchema(tool.input, { io: "input" })) as Anthropic.Beta.BetaTool.InputSchema;
   return {
     name: tool.name,
     description: tool.description,
-    input_schema: { ...schema, type: "object" },
+    input_schema: toJsonSchema(tool) as Anthropic.Beta.BetaTool.InputSchema,
     // Inputs are validated with the tool's Zod schema before running.
     eager_input_streaming: true,
   };
