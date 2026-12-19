@@ -1,0 +1,101 @@
+# Nexora
+
+All-in-one business workspace: finances, projects, tasks, CRM, inventory, team, analytics, documents and an AI assistant, in one multi-tenant app.
+
+**Stack:** Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui (radix-nova) · Supabase (Auth + Postgres with row-level security) · pnpm
+
+## What works today
+
+- Email + password sign-up with email confirmation, sign-in, password reset
+- Google and GitHub sign-in (once enabled in Supabase, see below)
+- Workspaces (tenants) with roles: owner, admin, member, viewer
+- Onboarding to create a first workspace, workspace switcher, create more workspaces
+- App shell: collapsible sidebar (Ctrl/Cmd + B), mobile drawer, light / dark / system theme
+- Settings: profile name, workspace rename (owner/admin), member list, theme
+- Module pages (Finances, Projects, Tasks, CRM, Inventory, Team, Analytics, Documents, AI Assistant) show an honest "in development" state
+
+## Run it locally (Windows)
+
+Prerequisites: Node.js 22+, pnpm (`npm install -g pnpm`), and either a Supabase cloud project or Docker Desktop for the local Supabase stack.
+
+1. Install dependencies:
+   ```powershell
+   pnpm install
+   ```
+2. Create your env file:
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+3. Pick a database:
+   - **Supabase cloud (simplest):** create a project at supabase.com. In **Project Settings > API Keys** copy the Project URL and the publishable key into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Then apply the schema:
+     ```powershell
+     pnpm supabase login
+     pnpm supabase link --project-ref <your-project-ref>
+     pnpm supabase db push
+     ```
+     (Or paste `supabase/migrations/20261219000000_foundation.sql` into the SQL editor and run it.)
+     In **Authentication > URL Configuration**, set Site URL to `http://localhost:3000` and add `http://localhost:3000/**` to Redirect URLs.
+   - **Local stack (Docker Desktop running):**
+     ```powershell
+     pnpm db:start
+     ```
+     It prints the API URL and publishable key; put them in `.env.local`. Confirmation emails land in Mailpit at http://127.0.0.1:54324.
+4. Start the app:
+   ```powershell
+   pnpm dev
+   ```
+   Open http://localhost:3000, create an account, confirm your email, then create a workspace.
+
+If the Supabase variables are missing, every page redirects to `/setup` with these steps.
+
+## Google / GitHub sign-in
+
+1. Create OAuth apps (Google Cloud Console, GitHub Developer settings) with the callback URL `https://<project-ref>.supabase.co/auth/v1/callback` (local stack: `http://127.0.0.1:54321/auth/v1/callback`).
+2. Enable the providers in Supabase **Authentication > Sign In / Providers** (local: set `enabled: true` in `supabase/config.jsonc` and fill the `SUPABASE_AUTH_EXTERNAL_*` variables).
+3. Set `NEXT_PUBLIC_AUTH_PROVIDERS=google,github` in `.env.local` so the buttons appear.
+
+## Project structure
+
+```
+src/
+  app/
+    (auth)/            login, signup, forgot-password, reset-password
+    (app)/             authenticated app shell + one folder per module
+    auth/callback      OAuth / PKCE code exchange
+    auth/confirm       token-hash email verification
+    onboarding/        create a workspace
+    setup/             shown when Supabase env vars are missing
+  components/
+    ui/                shadcn/ui components
+    shell/             sidebar, header, workspace switcher, user menu
+  config/navigation.ts sidebar items and module descriptions
+  lib/
+    supabase/          server.ts, client.ts, admin.ts (service role), proxy.ts
+    auth.ts            getCurrentUser / requireUser (data access layer)
+    workspace/         getCurrentWorkspace, roles
+    actions/           Server Actions (auth, workspace, profile)
+    validation/        zod schemas
+  proxy.ts             session refresh + auth redirects (Next 16 "proxy", formerly middleware)
+supabase/
+  migrations/          SQL schema with RLS
+  tests/               RLS test script (pnpm db:test)
+```
+
+## Multi-tenancy rules for new modules
+
+- Every business table gets `workspace_id uuid not null references public.workspaces(id) on delete cascade`.
+- Enable RLS and use the helpers in policies: `public.is_workspace_member(workspace_id)` for reads, `public.has_workspace_role(workspace_id, array['owner','admin','member'])` for writes.
+- In server code, get the active workspace with `getCurrentWorkspace()` and always filter by `workspace.id`; RLS is the safety net, not the only check.
+- With Cache Components on, anything that reads cookies or the session must render inside `<Suspense>` (the `(app)` group has a `loading.tsx` for this).
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Dev server on http://localhost:3000 |
+| `pnpm build` / `pnpm start` | Production build / serve |
+| `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+| `pnpm db:start` / `pnpm db:stop` | Local Supabase stack (Docker) |
+| `pnpm db:reset` | Re-apply migrations locally |
+| `pnpm db:types` | Regenerate `database.types.ts` from the local DB |
+| `pnpm db:test` | Run the RLS test script against the local DB |
