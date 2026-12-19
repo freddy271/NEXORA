@@ -15,7 +15,7 @@ do $$ begin
 end $$;
 
 create temp table t_ids (k text primary key, v uuid);
-grant all on t_ids to authenticated, anon;
+grant all on t_ids to authenticated, anon, service_role;
 
 -- Alice creates a workspace
 set local role authenticated;
@@ -106,6 +106,27 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a
 delete from public.workspaces where id = (select v from t_ids where k='ws_a2');
 do $$ begin
   assert (select count(*) from public.workspaces) = 1, 'workspace deleted';
+end $$;
+
+-- Billing table (if present): members read, nobody but the service role writes
+reset role;
+do $$ begin
+  if to_regclass('public.workspace_subscriptions') is not null then
+    set local role service_role;
+    insert into public.workspace_subscriptions (workspace_id, plan)
+    values ((select v from t_ids where k='ws_a'), 'pro');
+    reset role;
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+    assert (select plan from public.workspace_subscriptions) = 'pro', 'member reads subscription';
+    begin
+      update public.workspace_subscriptions set plan = 'enterprise';
+      raise exception 'member must not write subscription';
+    exception when insufficient_privilege then null; end;
+    perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
+    assert (select count(*) from public.workspace_subscriptions) = 0, 'outsider sees no subscription';
+    reset role;
+  end if;
 end $$;
 
 -- anon sees nothing

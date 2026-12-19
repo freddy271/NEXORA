@@ -107,6 +107,7 @@ Deployed: add a webhook endpoint at `https://<your-domain>/api/stripe/webhook` i
 ## Multi-tenancy rules for new modules
 
 - Every business table gets `workspace_id uuid not null references public.workspaces(id) on delete cascade`.
+- Grant privileges explicitly (new Supabase projects don't auto-grant on new tables): `grant select, insert, update, delete on public.<table> to authenticated; grant all on public.<table> to service_role;` and nothing to `anon`. Without this every query fails with "permission denied for table".
 - Enable RLS and use the helpers in policies: `public.is_workspace_member(workspace_id)` for reads, `public.has_workspace_role(workspace_id, array['owner','admin','member'])` for writes.
 - In server code, get the active workspace with `getCurrentWorkspace()` and always filter by `workspace.id`; RLS is the safety net, not the only check.
 - With Cache Components on, anything that reads cookies or the session must render inside `<Suspense>` (the `(app)` group has a `loading.tsx` for this).
