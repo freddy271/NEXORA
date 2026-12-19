@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AppearanceForm } from "./appearance-form";
 import { ProfileForm } from "./profile-form";
@@ -6,7 +7,10 @@ import { WorkspaceForm } from "./workspace-form";
 import { PageContainer, PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PLANS } from "@/lib/billing/plans";
+import { getCurrentBilling } from "@/lib/billing/server";
 import { initials } from "@/lib/initials";
 import { createClient } from "@/lib/supabase/server";
 import { canManageWorkspace, ROLE_LABELS, type WorkspaceRole } from "@/lib/workspace/roles";
@@ -39,7 +43,8 @@ async function getMembers(workspaceId: string) {
 
 export default async function SettingsPage() {
   const { workspace, role, user } = await getCurrentWorkspace();
-  const members = await getMembers(workspace.id);
+  const [members, billing] = await Promise.all([getMembers(workspace.id), getCurrentBilling()]);
+  const plan = billing.plan;
   const canManage = canManageWorkspace(role);
 
   return (
@@ -66,6 +71,20 @@ export default async function SettingsPage() {
         <CardContent>
           <WorkspaceForm name={workspace.name} slug={workspace.slug} canManage={canManage} />
         </CardContent>
+      </Card>
+
+      <Card id="billing">
+        <CardHeader>
+          <CardTitle className="text-base">Plan &amp; billing</CardTitle>
+          <CardDescription>
+            {workspace.name} is on the {PLANS[plan].name} plan.
+          </CardDescription>
+          <CardAction>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/settings/billing">{canManage ? "Manage plan" : "View plan"}</Link>
+            </Button>
+          </CardAction>
+        </CardHeader>
       </Card>
 
       <Card id="members">
