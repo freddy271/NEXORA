@@ -11,7 +11,7 @@ export interface OptionDef<V extends string> {
   tone: Tone;
 }
 
-function defineOptions<const V extends string>(options: readonly OptionDef<V>[]) {
+export function defineOptions<const V extends string>(options: readonly OptionDef<V>[]) {
   const values = options.map((o) => o.value) as unknown as readonly [V, ...V[]];
   const byValue = Object.fromEntries(options.map((o) => [o.value, o])) as Record<V, OptionDef<V>>;
   return { options, values, get: (v: V) => byValue[v] };

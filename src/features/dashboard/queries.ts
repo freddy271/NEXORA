@@ -3,6 +3,7 @@ import "server-only";
 import { addDays, format, startOfMonth, subDays } from "date-fns";
 
 import { listDealStages, listDeals } from "../crm/queries";
+import { getFinanceOverview, listDocuments } from "../finance/queries";
 import { listProjects } from "../projects/queries";
 import type { ModuleContext } from "../shared/context";
 import { fullName } from "../shared/format";
@@ -29,6 +30,36 @@ export async function getDashboardLayout({ supabase, workspaceId, userId }: Modu
 const OPEN_TASK_COLUMNS =
   "id, workspace_id, project_id, contact_id, company_id, deal_id, title, description, status, priority, due_date, reminder_at, completed_at, position, assignee_id, created_by, created_at, updated_at";
 
+/** Finance widgets degrade to empty states instead of failing the whole dashboard. */
+async function getFinanceWidgets(ctx: ModuleContext): Promise<DashboardData["finance"]> {
+  try {
+    const [overview, invoices] = await Promise.all([getFinanceOverview(ctx, 6), listDocuments(ctx, "invoice", { limit: 300 })]);
+    const unpaid = invoices
+      .filter((d) => d.status === "sent" || d.status === "partial")
+      .sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"))
+      .slice(0, 8);
+    const companyIds = [...new Set(unpaid.flatMap((d) => (d.company_id ? [d.company_id] : [])))];
+    const { data: companies } = companyIds.length
+      ? await ctx.supabase.from("companies").select("id, name").eq("workspace_id", ctx.workspaceId).in("id", companyIds)
+      : { data: [] as { id: string; name: string }[] };
+    const companyNames = new Map((companies ?? []).map((c) => [c.id, c.name]));
+    const unpaidInvoices = unpaid.map((d) => ({
+        id: d.id,
+        number: d.number,
+        status: d.status,
+        kind: d.kind,
+        due_date: d.due_date,
+        total: d.total,
+        amount_paid: d.amount_paid,
+        company: d.company_id ? (companyNames.get(d.company_id) ?? null) : null,
+      }));
+    return { overview, unpaidInvoices };
+  } catch (error) {
+    console.error("[dashboard] finance:", error instanceof Error ? error.message : error);
+    return { overview: null, unpaidInvoices: [] };
+  }
+}
+
 export async function getDashboardData(ctx: ModuleContext): Promise<DashboardData> {
   const { supabase, workspaceId, userId } = ctx;
   const now = new Date();
@@ -44,7 +75,7 @@ export async function getDashboardData(ctx: ModuleContext): Promise<DashboardDat
       .eq("workspace_id", workspaceId)
       .eq("status", status);
 
-  const [openRes, doneCount, cancelledCount, completedRes, projects, stages, deals, contactsRes, contactCount, activitiesRes] =
+  const [openRes, doneCount, cancelledCount, completedRes, projects, stages, deals, contactsRes, contactCount, activitiesRes, finance] =
     await Promise.all([
       supabase
         .from("tasks")
@@ -78,6 +109,7 @@ export async function getDashboardData(ctx: ModuleContext): Promise<DashboardDat
         .eq("workspace_id", workspaceId)
         .order("occurred_at", { ascending: false })
         .limit(10),
+      getFinanceWidgets(ctx),
     ]);
 
   for (const r of [openRes, completedRes, contactsRes, activitiesRes]) {
@@ -182,6 +214,7 @@ export async function getDashboardData(ctx: ModuleContext): Promise<DashboardDat
     pipeline,
     activities,
     recentContacts: (contactsRes.data ?? []) as DashboardData["recentContacts"],
+    finance,
     isEmpty: totalTasks === 0 && projects.length === 0 && (contactCount.count ?? 0) === 0 && deals.length === 0,
   };
 }

@@ -39,6 +39,7 @@ async function DashboardPageContent() {
         lookups={lookups}
         canEdit={canWrite(ctx.role)}
         hasCrm={hasFeature(billing.plan, "crm")}
+        hasInvoices={hasFeature(billing.plan, "invoices")}
         headerSlot={
           <div className="space-y-1">
             <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>

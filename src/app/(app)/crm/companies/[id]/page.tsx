@@ -12,6 +12,8 @@ import { ActivityTimeline } from "@/features/crm/components/activity-timeline";
 import { CompanyActions } from "@/features/crm/components/record-actions";
 import { RelatedContacts, RelatedDeals } from "@/features/crm/components/related-panels";
 import { getCompany, listActivities, listContacts, listDealStages, listDeals } from "@/features/crm/queries";
+import { CompanyFinancePanel } from "@/features/finance/components/company-finance-panel";
+import { listDocuments, listPayments } from "@/features/finance/queries";
 import { ProjectCard } from "@/features/projects/components/project-card";
 import { listProjects } from "@/features/projects/queries";
 import { DetailItem, DetailList, Section, Stat } from "@/features/shared/components/detail";
@@ -21,6 +23,8 @@ import { formatCurrency } from "@/features/shared/format";
 import { getLookups } from "@/features/shared/lookups";
 import { idSchema } from "@/features/shared/validation";
 import { TasksView } from "@/features/tasks/components/tasks-view";
+import { hasFeature } from "@/lib/billing/entitlements";
+import { getCurrentBilling } from "@/lib/billing/server";
 import { listTasks } from "@/features/tasks/queries";
 
 export const metadata: Metadata = { title: "Company" };
@@ -43,7 +47,7 @@ async function CompanyPageContent({ params }: { params: Promise<{ id: string }> 
   const company = await getCompany(ctx, id);
   if (!company) notFound();
 
-  const [contacts, deals, stages, projects, tasks, activities, lookups] = await Promise.all([
+  const [contacts, deals, stages, projects, tasks, activities, lookups, invoices, estimates, payments, billing] = await Promise.all([
     listContacts(ctx, { companyId: id }),
     listDeals(ctx, { companyId: id }),
     listDealStages(ctx),
@@ -51,6 +55,10 @@ async function CompanyPageContent({ params }: { params: Promise<{ id: string }> 
     listTasks(ctx, { companyId: id }),
     listActivities(ctx, { companyId: id }),
     getLookups(ctx),
+    listDocuments(ctx, "invoice", { companyId: id, limit: 50 }),
+    listDocuments(ctx, "estimate", { companyId: id, limit: 50 }),
+    listPayments(ctx, { companyId: id, limit: 500 }),
+    getCurrentBilling(),
   ]);
   const editable = canWrite(ctx.role);
   const owner = company.owner_id ? lookups.members.find((m) => m.user_id === company.owner_id) : undefined;
@@ -134,6 +142,12 @@ async function CompanyPageContent({ params }: { params: Promise<{ id: string }> 
 
         <div className="flex min-w-0 flex-col gap-8">
           <RelatedContacts contacts={contacts} companyId={company.id} lookups={lookups} canEdit={editable} />
+          <CompanyFinancePanel
+            companyId={company.id}
+            documents={[...invoices, ...estimates].sort((a, b) => b.issue_date.localeCompare(a.issue_date))}
+            payments={payments}
+            canCreate={editable && hasFeature(billing.plan, "invoices")}
+          />
           {projects.length ? (
             <Section title="Projects" count={projects.length}>
               <div className="grid gap-3 md:grid-cols-2">

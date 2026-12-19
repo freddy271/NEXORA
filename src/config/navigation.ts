@@ -126,13 +126,13 @@ export const NAVIGATION: NavGroup[] = [
         title: "Finances",
         href: "/finance",
         icon: Wallet,
-        description: "Income, expenses, budgets and transactions.",
+        description: "Invoices, estimates, payments and expenses.",
         capabilities: [
-          "Record income and expenses by category",
-          "Set budgets and watch spending against them",
-          "Generate profit and loss and cash flow reports",
+          "Send invoices and estimates to CRM clients",
+          "Record payments and track what is overdue",
+          "Track expenses by category and see cash flow",
         ],
-        status: "in-development",
+        status: "available",
       },
       {
         title: "Documents",
