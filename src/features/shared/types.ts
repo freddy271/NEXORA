@@ -6,7 +6,7 @@ import type {
   TaskStatus,
 } from "./options";
 
-/** Row shapes for the tables in 20261219010000_core_modules.sql. */
+/** Row shapes for the tables in 20261219110000_core_modules.sql. */
 
 export interface Company {
   id: string;

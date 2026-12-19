@@ -1,4 +1,4 @@
--- RLS and integrity test for 20261219010000_core_modules.sql.
+-- RLS and integrity test for 20261219110000_core_modules.sql.
 -- Run against a database with all migrations applied (e.g. `supabase db reset`),
 -- as a superuser:  psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_core_modules.sql
 -- Everything runs in a transaction that is rolled back.

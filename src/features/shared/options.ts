@@ -1,6 +1,6 @@
 /**
  * Single source of truth for enumerations shared by the database (check
- * constraints in 20261219010000_core_modules.sql), validation and the UI.
+ * constraints in 20261219110000_core_modules.sql), validation and the UI.
  */
 
 export type Tone = "neutral" | "blue" | "violet" | "amber" | "green" | "red" | "slate";
