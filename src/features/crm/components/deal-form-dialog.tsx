@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AttachmentsPanel } from "@/features/documents/components/attachments-panel";
 
 import { Field } from "../../shared/components/field";
 import { memberName } from "../../shared/components/member-avatar";
@@ -104,7 +105,7 @@ export function DealFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !save.pending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <form onSubmit={onSubmit} className="grid gap-5" noValidate>
           <DialogHeader>
             <DialogTitle>{isEdit ? "Edit deal" : "New deal"}</DialogTitle>
@@ -229,6 +230,7 @@ export function DealFormDialog({
             </Button>
           </DialogFooter>
         </form>
+        {deal ? <AttachmentsPanel target={{ field: "deal_id", id: deal.id }} canEdit className="border-t pt-4" /> : null}
       </DialogContent>
     </Dialog>
   );

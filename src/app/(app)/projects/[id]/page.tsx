@@ -8,6 +8,8 @@ import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ActivityTimeline } from "@/features/crm/components/activity-timeline";
+import { AttachmentsPanel } from "@/features/documents/components/attachments-panel";
+import { listDocuments } from "@/features/documents/queries";
 import { listActivities } from "@/features/crm/queries";
 import { ProjectActions } from "@/features/projects/components/project-actions";
 import { ProgressBar } from "@/features/projects/components/project-progress";
@@ -43,9 +45,10 @@ async function ProjectPageContent({ params }: { params: Promise<{ id: string }> 
   const project = await getProject(ctx, id);
   if (!project) notFound();
 
-  const [tasks, activities, lookups] = await Promise.all([
+  const [tasks, activities, files, lookups] = await Promise.all([
     listTasks(ctx, { projectId: id }),
     listActivities(ctx, { projectId: id }),
+    listDocuments(ctx, { target: { field: "project_id", id } }),
     getLookups(ctx),
   ]);
   const editable = canWrite(ctx.role);
@@ -141,14 +144,17 @@ async function ProjectPageContent({ params }: { params: Promise<{ id: string }> 
             hideLinks={["project"]}
           />
         </Section>
-        <Section title="Notes & activity">
-          <ActivityTimeline
-            activities={activities}
-            link={{ project_id: project.id }}
-            members={lookups.members}
-            canEdit={editable}
-          />
-        </Section>
+        <div className="flex min-w-0 flex-col gap-8">
+          <AttachmentsPanel target={{ field: "project_id", id: project.id }} initial={files} canEdit={editable} />
+          <Section title="Notes & activity">
+            <ActivityTimeline
+              activities={activities}
+              link={{ project_id: project.id }}
+              members={lookups.members}
+              canEdit={editable}
+            />
+          </Section>
+        </div>
       </div>
     </PageContainer>
   );

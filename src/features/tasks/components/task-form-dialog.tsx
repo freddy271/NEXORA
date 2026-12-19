@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AttachmentsPanel } from "@/features/documents/components/attachments-panel";
 
 import { Field } from "../../shared/components/field";
 import { memberName } from "../../shared/components/member-avatar";
@@ -105,7 +106,7 @@ export function TaskFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !save.pending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <form onSubmit={onSubmit} className="grid gap-5" noValidate>
           <DialogHeader>
             <DialogTitle>{isEdit ? "Edit task" : "New task"}</DialogTitle>
@@ -248,6 +249,7 @@ export function TaskFormDialog({
             </Button>
           </DialogFooter>
         </form>
+        {task ? <AttachmentsPanel target={{ field: "task_id", id: task.id }} canEdit className="border-t pt-4" /> : null}
       </DialogContent>
     </Dialog>
   );

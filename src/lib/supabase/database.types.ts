@@ -1352,6 +1352,76 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      document_folders: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          parent_id: string | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          parent_id?: string | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          parent_id?: string | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [];
+      };
+      documents: {
+        Row: {
+          company_id: string | null;
+          created_at: string;
+          deal_id: string | null;
+          folder_id: string | null;
+          id: string;
+          mime_type: string | null;
+          name: string;
+          project_id: string | null;
+          size_bytes: number;
+          status: string;
+          storage_path: string;
+          task_id: string | null;
+          updated_at: string;
+          uploaded_by: string | null;
+          workspace_id: string;
+        };
+        Insert: {
+          company_id?: string | null;
+          deal_id?: string | null;
+          folder_id?: string | null;
+          id?: string;
+          mime_type?: string | null;
+          name: string;
+          project_id?: string | null;
+          size_bytes?: number;
+          storage_path: string;
+          task_id?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          company_id?: string | null;
+          deal_id?: string | null;
+          folder_id?: string | null;
+          name?: string;
+          project_id?: string | null;
+          task_id?: string | null;
+        };
+        Relationships: [];
       };
     };
     Views: {
@@ -1395,6 +1465,11 @@ export type Database = {
         Returns: string;
       };
       finance_overview: { Args: { p_workspace_id: string; p_months?: number }; Returns: Json };
+      finalize_document: {
+        Args: { p_id: string };
+        Returns: Database["public"]["Tables"]["documents"]["Row"];
+      };
+      workspace_storage_used: { Args: { ws: string }; Returns: number | null };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

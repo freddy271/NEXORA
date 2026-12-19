@@ -9,6 +9,8 @@ import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ActivityTimeline } from "@/features/crm/components/activity-timeline";
+import { AttachmentsPanel } from "@/features/documents/components/attachments-panel";
+import { listDocuments as listFiles } from "@/features/documents/queries";
 import { CompanyActions } from "@/features/crm/components/record-actions";
 import { RelatedContacts, RelatedDeals } from "@/features/crm/components/related-panels";
 import { getCompany, listActivities, listContacts, listDealStages, listDeals } from "@/features/crm/queries";
@@ -47,13 +49,14 @@ async function CompanyPageContent({ params }: { params: Promise<{ id: string }> 
   const company = await getCompany(ctx, id);
   if (!company) notFound();
 
-  const [contacts, deals, stages, projects, tasks, activities, lookups, invoices, estimates, payments, billing] = await Promise.all([
+  const [contacts, deals, stages, projects, tasks, activities, files, lookups, invoices, estimates, payments, billing] = await Promise.all([
     listContacts(ctx, { companyId: id }),
     listDeals(ctx, { companyId: id }),
     listDealStages(ctx),
     listProjects(ctx, { companyId: id }),
     listTasks(ctx, { companyId: id }),
     listActivities(ctx, { companyId: id }),
+    listFiles(ctx, { target: { field: "company_id", id } }),
     getLookups(ctx),
     listDocuments(ctx, "invoice", { companyId: id, limit: 50 }),
     listDocuments(ctx, "estimate", { companyId: id, limit: 50 }),
@@ -138,6 +141,7 @@ async function CompanyPageContent({ params }: { params: Promise<{ id: string }> 
             ) : null}
           </DetailList>
           <RelatedDeals deals={deals} stages={stages} lookups={lookups} defaults={{ company_id: company.id }} canEdit={editable} />
+          <AttachmentsPanel target={{ field: "company_id", id: company.id }} initial={files} canEdit={editable} />
         </aside>
 
         <div className="flex min-w-0 flex-col gap-8">
