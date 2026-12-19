@@ -7,6 +7,7 @@ import { DashboardGrid } from "@/features/dashboard/components/dashboard-grid";
 import { DashboardWelcome } from "@/features/dashboard/components/welcome";
 import { getDashboardData, getDashboardLayout } from "@/features/dashboard/queries";
 import { hasFeature } from "@/lib/billing/entitlements";
+import { PLANS } from "@/lib/billing/plans";
 import { getCurrentBilling } from "@/lib/billing/server";
 import { canWrite, getModuleContext } from "@/features/shared/context";
 import { getLookups } from "@/features/shared/lookups";
@@ -22,12 +23,15 @@ export default function DashboardPage() {
 }
 
 async function DashboardPageContent() {
-  const ctx = await getModuleContext();
-  const [layout, data, lookups, billing] = await Promise.all([
+  const [ctx, billing] = await Promise.all([getModuleContext(), getCurrentBilling()]);
+  const enabledFeatures = PLANS[billing.plan].features;
+  const [layout, data, lookups] = await Promise.all([
     getDashboardLayout(ctx),
-    getDashboardData(ctx),
+    getDashboardData(ctx, {
+      inventory: hasFeature(billing.plan, "inventory"),
+      team: hasFeature(billing.plan, "team"),
+    }),
     getLookups(ctx),
-    getCurrentBilling(),
   ]);
 
   return (
@@ -39,7 +43,7 @@ async function DashboardPageContent() {
         lookups={lookups}
         canEdit={canWrite(ctx.role)}
         hasCrm={hasFeature(billing.plan, "crm")}
-        hasInvoices={hasFeature(billing.plan, "invoices")}
+        enabledFeatures={enabledFeatures}
         headerSlot={
           <div className="space-y-1">
             <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>

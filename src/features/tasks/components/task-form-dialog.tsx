@@ -37,7 +37,7 @@ type FormState = {
   assignee_id: string | null;
 };
 
-export type TaskDefaults = Partial<Pick<FormState, "project_id" | "contact_id" | "company_id" | "deal_id" | "status">>;
+export type TaskDefaults = Partial<Pick<FormState, "project_id" | "contact_id" | "company_id" | "deal_id" | "status" | "assignee_id">>;
 
 function toForm(task: Task | null | undefined, defaults: TaskDefaults = {}): FormState {
   return {
@@ -50,7 +50,7 @@ function toForm(task: Task | null | undefined, defaults: TaskDefaults = {}): For
     contact_id: task ? task.contact_id : (defaults.contact_id ?? null),
     company_id: task ? task.company_id : (defaults.company_id ?? null),
     deal_id: task ? task.deal_id : (defaults.deal_id ?? null),
-    assignee_id: task?.assignee_id ?? null,
+    assignee_id: task ? task.assignee_id : (defaults.assignee_id ?? null),
   };
 }
 

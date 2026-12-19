@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { Feature } from "@/lib/billing/plans";
+
 /**
  * Widget registry. Adding a widget = add its type here, give it a definition,
  * and render it in components/widget-renderer.tsx.
@@ -17,6 +19,9 @@ export const WIDGET_TYPES = [
   "finance-summary",
   "cash-flow",
   "unpaid-invoices",
+  "inventory-overview",
+  "low-stock",
+  "whos-out",
 ] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -26,11 +31,11 @@ export type WidgetSize = (typeof WIDGET_SIZES)[number];
 export interface WidgetDef {
   title: string;
   description: string;
-  module: "Overview" | "Tasks" | "Projects" | "CRM" | "Finance";
+  module: "Overview" | "Tasks" | "Projects" | "CRM" | "Finance" | "Inventory" | "Team";
   defaultSize: WidgetSize;
   sizes: readonly WidgetSize[];
   /** Paid feature the widget's data comes from (see src/lib/billing/plans.ts). */
-  feature?: "crm" | "invoices";
+  feature?: Feature;
 }
 
 export const WIDGETS: Record<WidgetType, WidgetDef> = {
@@ -120,6 +125,30 @@ export const WIDGETS: Record<WidgetType, WidgetDef> = {
     defaultSize: "sm",
     sizes: ["sm", "md"],
     feature: "invoices",
+  },
+  "inventory-overview": {
+    title: "Inventory",
+    description: "Stock value at cost, active products and items running low.",
+    module: "Inventory",
+    defaultSize: "sm",
+    sizes: ["sm", "md"],
+    feature: "inventory",
+  },
+  "low-stock": {
+    title: "Low stock",
+    description: "Products at or below their reorder point, most urgent first.",
+    module: "Inventory",
+    defaultSize: "md",
+    sizes: ["sm", "md", "lg"],
+    feature: "inventory",
+  },
+  "whos-out": {
+    title: "Who's out",
+    description: "People on approved time off today and this week, and requests to review.",
+    module: "Team",
+    defaultSize: "sm",
+    sizes: ["sm", "md"],
+    feature: "team",
   },
 };
 

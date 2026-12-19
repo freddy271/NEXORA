@@ -4,11 +4,15 @@ import { addDays, format, startOfMonth, subDays } from "date-fns";
 
 import { listDealStages, listDeals } from "../crm/queries";
 import { getFinanceOverview, listDocuments } from "../finance/queries";
+import { listProductsWithStock } from "../inventory/queries";
+import { inventoryTotals, needsReorder } from "../inventory/stock";
 import { listProjects } from "../projects/queries";
 import type { ModuleContext } from "../shared/context";
 import { fullName } from "../shared/format";
 import { TASK_STATUS, type TaskStatus } from "../shared/options";
 import type { Activity, Task } from "../shared/types";
+import { outOn } from "../team/days";
+import { listEmployees, listTimeOff } from "../team/queries";
 import type { DashboardData } from "./types";
 import { DEFAULT_LAYOUT, sanitizeLayout, type Widget } from "./widgets";
 
@@ -60,7 +64,60 @@ async function getFinanceWidgets(ctx: ModuleContext): Promise<DashboardData["fin
   }
 }
 
-export async function getDashboardData(ctx: ModuleContext): Promise<DashboardData> {
+/** Which paid modules to load data for (from the workspace's plan). */
+export interface DashboardModules {
+  inventory: boolean;
+  team: boolean;
+}
+
+async function getInventorySummary(ctx: ModuleContext): Promise<DashboardData["inventory"]> {
+  const products = await listProductsWithStock(ctx);
+  const totals = inventoryTotals(products);
+  const rank = (status: string) => (status === "out" ? 0 : 1);
+  const reorder = products
+    .filter(needsReorder)
+    .sort((a, b) => rank(a.status) - rank(b.status) || a.onHand / (a.reorder_point || 1) - b.onHand / (b.reorder_point || 1))
+    .slice(0, 8)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      sku: p.sku,
+      unit: p.unit,
+      onHand: p.onHand,
+      reorderPoint: p.reorder_point,
+      status: p.status,
+    }));
+  return { value: totals.value, active: totals.active, low: totals.low, out: totals.out, reorder };
+}
+
+async function getTeamSummary(ctx: ModuleContext, today: string, weekAhead: string): Promise<DashboardData["team"]> {
+  const [employees, requests] = await Promise.all([listEmployees(ctx), listTimeOff(ctx, { from: today, limit: 500 })]);
+  const names = new Map(employees.map((e) => [e.id, fullName(e.first_name, e.last_name)]));
+  const approved = requests.filter((r) => r.status === "approved" && names.has(r.employee_id));
+  return {
+    outToday: outOn(approved, today)
+      .sort((a, b) => a.end_date.localeCompare(b.end_date))
+      .map((r) => ({ id: r.id, employeeId: r.employee_id, name: names.get(r.employee_id)!, type: r.type, endDate: r.end_date })),
+    upcoming: approved
+      .filter((r) => r.start_date > today && r.start_date <= weekAhead)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date))
+      .slice(0, 8)
+      .map((r) => ({
+        id: r.id,
+        employeeId: r.employee_id,
+        name: names.get(r.employee_id)!,
+        type: r.type,
+        startDate: r.start_date,
+        endDate: r.end_date,
+      })),
+    pending: requests.filter((r) => r.status === "pending").length,
+  };
+}
+
+export async function getDashboardData(
+  ctx: ModuleContext,
+  modules: DashboardModules = { inventory: false, team: false },
+): Promise<DashboardData> {
   const { supabase, workspaceId, userId } = ctx;
   const now = new Date();
   const today = format(now, "yyyy-MM-dd");
@@ -75,42 +132,57 @@ export async function getDashboardData(ctx: ModuleContext): Promise<DashboardDat
       .eq("workspace_id", workspaceId)
       .eq("status", status);
 
-  const [openRes, doneCount, cancelledCount, completedRes, projects, stages, deals, contactsRes, contactCount, activitiesRes, finance] =
-    await Promise.all([
-      supabase
-        .from("tasks")
-        .select(OPEN_TASK_COLUMNS)
-        .eq("workspace_id", workspaceId)
-        .in("status", ["todo", "in_progress", "in_review"])
-        .order("due_date", { ascending: true, nullsFirst: false })
-        .limit(1000),
-      countStatus("done"),
-      countStatus("cancelled"),
-      supabase
-        .from("tasks")
-        .select("completed_at")
-        .eq("workspace_id", workspaceId)
-        .eq("status", "done")
-        .gte("completed_at", trendStart.toISOString())
-        .limit(5000),
-      listProjects(ctx),
-      listDealStages(ctx),
-      listDeals(ctx),
-      supabase
-        .from("contacts")
-        .select("id, first_name, last_name, job_title, lifecycle_stage, created_at, company_id")
-        .eq("workspace_id", workspaceId)
-        .order("created_at", { ascending: false })
-        .limit(8),
-      supabase.from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
-      supabase
-        .from("activities")
-        .select("id, type, subject, occurred_at, contact_id, company_id, project_id, deal_id")
-        .eq("workspace_id", workspaceId)
-        .order("occurred_at", { ascending: false })
-        .limit(10),
-      getFinanceWidgets(ctx),
-    ]);
+  const [
+    openRes,
+    doneCount,
+    cancelledCount,
+    completedRes,
+    projects,
+    stages,
+    deals,
+    contactsRes,
+    contactCount,
+    activitiesRes,
+    finance,
+    inventory,
+    team,
+  ] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select(OPEN_TASK_COLUMNS)
+      .eq("workspace_id", workspaceId)
+      .in("status", ["todo", "in_progress", "in_review"])
+      .order("due_date", { ascending: true, nullsFirst: false })
+      .limit(1000),
+    countStatus("done"),
+    countStatus("cancelled"),
+    supabase
+      .from("tasks")
+      .select("completed_at")
+      .eq("workspace_id", workspaceId)
+      .eq("status", "done")
+      .gte("completed_at", trendStart.toISOString())
+      .limit(5000),
+    listProjects(ctx),
+    listDealStages(ctx),
+    listDeals(ctx),
+    supabase
+      .from("contacts")
+      .select("id, first_name, last_name, job_title, lifecycle_stage, created_at, company_id")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(8),
+    supabase.from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
+    supabase
+      .from("activities")
+      .select("id, type, subject, occurred_at, contact_id, company_id, project_id, deal_id")
+      .eq("workspace_id", workspaceId)
+      .order("occurred_at", { ascending: false })
+      .limit(10),
+    getFinanceWidgets(ctx),
+    modules.inventory ? getInventorySummary(ctx) : null,
+    modules.team ? getTeamSummary(ctx, today, weekAhead) : null,
+  ]);
 
   for (const r of [openRes, completedRes, contactsRes, activitiesRes]) {
     if (r.error) throw new Error(`Failed to load dashboard: ${r.error.message}`);
@@ -215,6 +287,8 @@ export async function getDashboardData(ctx: ModuleContext): Promise<DashboardDat
     activities,
     recentContacts: (contactsRes.data ?? []) as DashboardData["recentContacts"],
     finance,
+    inventory,
+    team,
     isEmpty: totalTasks === 0 && projects.length === 0 && (contactCount.count ?? 0) === 0 && deals.length === 0,
   };
 }

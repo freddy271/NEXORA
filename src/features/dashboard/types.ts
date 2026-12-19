@@ -1,7 +1,9 @@
 import type { ActivityType, TaskStatus } from "../shared/options";
 import type { Contact, Task } from "../shared/types";
 import type { FinanceDocument, FinanceOverview } from "../finance/types";
+import type { StockStatus } from "../inventory/options";
 import type { ProjectWithProgress } from "../projects/progress";
+import type { TimeOffType } from "../team/options";
 
 export interface DashboardData {
   kpis: {
@@ -28,6 +30,20 @@ export interface DashboardData {
       company: string | null;
     })[];
   };
+  /** Null when the plan has no inventory. */
+  inventory: {
+    value: number;
+    active: number;
+    low: number;
+    out: number;
+    reorder: { id: string; name: string; sku: string | null; unit: string; onHand: number; reorderPoint: number | null; status: StockStatus }[];
+  } | null;
+  /** Null when the plan has no team features. */
+  team: {
+    outToday: { id: string; employeeId: string; name: string; type: TimeOffType; endDate: string }[];
+    upcoming: { id: string; employeeId: string; name: string; type: TimeOffType; startDate: string; endDate: string }[];
+    pending: number;
+  } | null;
   /** True when the workspace has no tasks, projects, contacts or deals yet. */
   isEmpty: boolean;
 }
