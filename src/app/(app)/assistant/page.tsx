@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PlanGate } from "@/components/billing/plan-gate";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { findNavItem } from "@/config/navigation";
 import { AssistantView } from "@/features/assistant/components/assistant-view";
 import { isAssistantConfigured } from "@/features/assistant/config";
@@ -19,9 +21,11 @@ type SearchParams = Promise<{ c?: string | string[] }>;
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <PlanGate feature="aiAssistant" page={{ title: item.title, description: item.description }}>
-      <AssistantContent searchParams={searchParams} />
-    </PlanGate>
+    <Suspense fallback={<PageSkeleton />}>
+      <PlanGate feature="aiAssistant" page={{ title: item.title, description: item.description }}>
+        <AssistantContent searchParams={searchParams} />
+      </PlanGate>
+    </Suspense>
   );
 }
 
