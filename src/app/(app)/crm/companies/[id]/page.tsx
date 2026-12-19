@@ -2,8 +2,10 @@ import { ArrowLeft, Factory, Globe, MapPin, Phone, StickyNote, UserRound } from 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanGate } from "@/components/billing/plan-gate";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { PageContainer } from "@/components/page-header";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ActivityTimeline } from "@/features/crm/components/activity-timeline";
@@ -25,9 +27,11 @@ export const metadata: Metadata = { title: "Company" };
 
 export default function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
-      <CompanyPageContent params={params} />
-    </PlanGate>
+    <Suspense fallback={<PageSkeleton />}>
+      <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
+        <CompanyPageContent params={params} />
+      </PlanGate>
+    </Suspense>
   );
 }
 
