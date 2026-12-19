@@ -79,7 +79,7 @@ export const NAVIGATION: NavGroup[] = [
           "Track progress across your team",
           "Link projects to clients, tasks and invoices",
         ],
-        status: "in-development",
+        status: "available",
       },
       {
         title: "Tasks",
@@ -91,7 +91,7 @@ export const NAVIGATION: NavGroup[] = [
           "Assign tasks to teammates and get reminders",
           "See what's due today across every project",
         ],
-        status: "in-development",
+        status: "available",
       },
       {
         title: "CRM",
@@ -103,7 +103,7 @@ export const NAVIGATION: NavGroup[] = [
           "Move deals through a visual sales pipeline",
           "Log calls, emails and meetings automatically",
         ],
-        status: "in-development",
+        status: "available",
       },
       {
         title: "Inventory",

@@ -91,8 +91,572 @@ export type Database = {
           },
         ];
       };
+      activities: {
+        Row: {
+          body: string | null;
+          company_id: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          deal_id: string | null;
+          id: string;
+          occurred_at: string;
+          project_id: string | null;
+          subject: string;
+          type: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          body?: string | null;
+          company_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deal_id?: string | null;
+          id?: string;
+          occurred_at?: string;
+          project_id?: string | null;
+          subject: string;
+          type: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          body?: string | null;
+          company_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deal_id?: string | null;
+          id?: string;
+          occurred_at?: string;
+          project_id?: string | null;
+          subject?: string;
+          type?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "activities_company_id_workspace_id_fkey";
+            columns: ["company_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "activities_contact_id_workspace_id_fkey";
+            columns: ["contact_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "activities_deal_id_workspace_id_fkey";
+            columns: ["deal_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "deals";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "activities_project_id_workspace_id_fkey";
+            columns: ["project_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "activities_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      companies: {
+        Row: {
+          address: string | null;
+          created_at: string;
+          created_by: string | null;
+          domain: string | null;
+          id: string;
+          industry: string | null;
+          name: string;
+          notes: string | null;
+          owner_id: string | null;
+          phone: string | null;
+          updated_at: string;
+          website: string | null;
+          workspace_id: string;
+        };
+        Insert: {
+          address?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          domain?: string | null;
+          id?: string;
+          industry?: string | null;
+          name: string;
+          notes?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          website?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          address?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          domain?: string | null;
+          id?: string;
+          industry?: string | null;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          website?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "companies_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contacts: {
+        Row: {
+          company_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          email: string | null;
+          first_name: string;
+          id: string;
+          job_title: string | null;
+          last_name: string | null;
+          lifecycle_stage: string;
+          notes: string | null;
+          owner_id: string | null;
+          phone: string | null;
+          source: string | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          company_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          first_name: string;
+          id?: string;
+          job_title?: string | null;
+          last_name?: string | null;
+          lifecycle_stage?: string;
+          notes?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          source?: string | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          company_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          first_name?: string;
+          id?: string;
+          job_title?: string | null;
+          last_name?: string | null;
+          lifecycle_stage?: string;
+          notes?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          source?: string | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contacts_company_id_workspace_id_fkey";
+            columns: ["company_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "contacts_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dashboard_layouts: {
+        Row: {
+          created_at: string;
+          id: string;
+          updated_at: string;
+          user_id: string;
+          widgets: NonNullable<Json>;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          updated_at?: string;
+          user_id?: string;
+          widgets?: NonNullable<Json>;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          updated_at?: string;
+          user_id?: string;
+          widgets?: NonNullable<Json>;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dashboard_layouts_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      deal_stages: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_lost: boolean;
+          is_won: boolean;
+          name: string;
+          position: number;
+          probability: number;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_lost?: boolean;
+          is_won?: boolean;
+          name: string;
+          position?: number;
+          probability?: number;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_lost?: boolean;
+          is_won?: boolean;
+          name?: string;
+          position?: number;
+          probability?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_stages_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      deals: {
+        Row: {
+          closed_at: string | null;
+          company_id: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          expected_close_date: string | null;
+          id: string;
+          notes: string | null;
+          owner_id: string | null;
+          position: number;
+          stage_id: string;
+          title: string;
+          updated_at: string;
+          value: number;
+          workspace_id: string;
+        };
+        Insert: {
+          closed_at?: string | null;
+          company_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          expected_close_date?: string | null;
+          id?: string;
+          notes?: string | null;
+          owner_id?: string | null;
+          position?: number;
+          stage_id: string;
+          title: string;
+          updated_at?: string;
+          value?: number;
+          workspace_id: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          company_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          expected_close_date?: string | null;
+          id?: string;
+          notes?: string | null;
+          owner_id?: string | null;
+          position?: number;
+          stage_id?: string;
+          title?: string;
+          updated_at?: string;
+          value?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deals_company_id_workspace_id_fkey";
+            columns: ["company_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "deals_contact_id_workspace_id_fkey";
+            columns: ["contact_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "deals_stage_id_workspace_id_fkey";
+            columns: ["stage_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "deal_stages";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "deals_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          budget: number | null;
+          color: string;
+          company_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          due_date: string | null;
+          id: string;
+          name: string;
+          owner_id: string | null;
+          priority: string;
+          start_date: string | null;
+          status: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          budget?: number | null;
+          color?: string;
+          company_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          due_date?: string | null;
+          id?: string;
+          name: string;
+          owner_id?: string | null;
+          priority?: string;
+          start_date?: string | null;
+          status?: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          budget?: number | null;
+          color?: string;
+          company_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          due_date?: string | null;
+          id?: string;
+          name?: string;
+          owner_id?: string | null;
+          priority?: string;
+          start_date?: string | null;
+          status?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_company_id_workspace_id_fkey";
+            columns: ["company_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "projects_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: {
+          assignee_id: string | null;
+          company_id: string | null;
+          completed_at: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          deal_id: string | null;
+          description: string | null;
+          due_date: string | null;
+          id: string;
+          position: number;
+          priority: string;
+          project_id: string | null;
+          reminder_at: string | null;
+          status: string;
+          title: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          assignee_id?: string | null;
+          company_id?: string | null;
+          completed_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deal_id?: string | null;
+          description?: string | null;
+          due_date?: string | null;
+          id?: string;
+          position?: number;
+          priority?: string;
+          project_id?: string | null;
+          reminder_at?: string | null;
+          status?: string;
+          title: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          assignee_id?: string | null;
+          company_id?: string | null;
+          completed_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deal_id?: string | null;
+          description?: string | null;
+          due_date?: string | null;
+          id?: string;
+          position?: number;
+          priority?: string;
+          project_id?: string | null;
+          reminder_at?: string | null;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_company_id_workspace_id_fkey";
+            columns: ["company_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "tasks_contact_id_workspace_id_fkey";
+            columns: ["contact_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "tasks_deal_id_workspace_id_fkey";
+            columns: ["deal_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "deals";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "tasks_project_id_workspace_id_fkey";
+            columns: ["project_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "tasks_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
-    Views: { [_ in never]: never };
+    Views: {
+      project_task_counts: {
+        Row: {
+          done: number;
+          project_id: string | null;
+          total: number;
+          workspace_id: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_project_id_workspace_id_fkey";
+            columns: ["project_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "tasks_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
     Functions: {
       create_workspace: {
         Args: { p_name: string };
@@ -101,6 +665,7 @@ export type Database = {
       is_workspace_member: { Args: { ws: string }; Returns: boolean };
       has_workspace_role: { Args: { ws: string; roles: string[] }; Returns: boolean };
       shares_workspace_with: { Args: { other_user: string }; Returns: boolean };
+      can_write_workspace: { Args: { ws: string }; Returns: boolean };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
