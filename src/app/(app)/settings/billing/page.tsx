@@ -1,10 +1,12 @@
 import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { ChoosePlanButton, ManageBillingButton } from "@/components/billing/billing-actions";
 import { PlanGrid } from "@/components/billing/plan-grid";
 import { PageContainer, PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,7 +32,15 @@ const STATUS_LABELS: Record<string, string> = {
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
 
-export default async function BillingPage({ searchParams }: PageProps<"/settings/billing">) {
+export default function BillingPage({ searchParams }: PageProps<"/settings/billing">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Billing searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Billing({ searchParams }: Pick<PageProps<"/settings/billing">, "searchParams">) {
   const params = await searchParams;
   const initial = await getCurrentBilling();
   const stripeReady = isStripeConfigured();

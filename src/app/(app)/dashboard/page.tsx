@@ -1,6 +1,9 @@
 import { ArrowUpRight, CircleCheck, Circle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 
 import { PageContainer, PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +14,15 @@ import { getCurrentWorkspace } from "@/lib/workspace/server";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default async function DashboardPage() {
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+async function Dashboard() {
   const { workspace, role, user } = await getCurrentWorkspace();
   const firstName = user.fullName?.split(" ")[0];
   const modules = NAV_ITEMS.filter((i) => i.href !== "/dashboard" && i.href !== "/settings");
