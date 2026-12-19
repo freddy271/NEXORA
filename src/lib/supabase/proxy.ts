@@ -4,8 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicEnv, isSupabaseConfigured } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
 
-/** Paths reachable without signing in. */
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/setup"];
+/** Paths reachable without signing in. /api/stripe is the Stripe webhook (verified by signature). */
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/setup", "/pricing", "/api/stripe"];
 /** Auth pages a signed-in user should skip. */
 const AUTH_PAGES = ["/login", "/signup", "/forgot-password"];
 

@@ -13,6 +13,7 @@ All-in-one business workspace: finances, projects, tasks, CRM, inventory, team, 
 - App shell: collapsible sidebar (Ctrl/Cmd + B), mobile drawer, light / dark / system theme
 - Settings: profile name, workspace rename (owner/admin), member list, theme
 - Module pages (Finances, Projects, Tasks, CRM, Inventory, Team, Analytics, Documents, AI Assistant) show an honest "in development" state
+- Stripe subscriptions per workspace (Free, Pro, Business, Enterprise): public `/pricing` page, Checkout, customer portal, plan changes with proration, webhook sync, and plan gates on CRM, Inventory and AI Assistant
 
 ## Run it locally (Windows)
 
@@ -81,6 +82,28 @@ supabase/
   tests/               RLS test script (pnpm db:test)
 ```
 
+## Billing (Stripe, test mode)
+
+Plans, prices, limits and which features each plan includes live in `src/lib/billing/plans.ts`. Change them there and every gate follows. Billing is per workspace; owners and admins manage it.
+
+1. In the Stripe Dashboard, switch to **Test mode**, open **Developers > API keys**, and copy the secret key (`sk_test_...`) into `STRIPE_SECRET_KEY` in `.env.local`. The app refuses live keys outside production.
+2. Apply the billing migration (`pnpm supabase db push`, or run `supabase/migrations/20261219100000_billing.sql` in the SQL editor). Make sure `SUPABASE_SECRET_KEY` is set: the webhook writes subscriptions with it.
+3. Create the products, prices and portal settings:
+   ```powershell
+   pnpm stripe:setup
+   ```
+   It prints `STRIPE_PORTAL_CONFIGURATION_ID=...`; add that line to `.env.local`. Safe to re-run.
+4. Forward webhooks locally. Install the Stripe CLI (`winget install Stripe.StripeCli`), run `stripe login` once, then in a second terminal:
+   ```powershell
+   pnpm stripe:listen
+   ```
+   Copy the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET` and restart `pnpm dev`.
+5. Open **Settings > Plan & billing**, pick a plan, and pay with test card `4242 4242 4242 4242`, any future date, any CVC. The plan, renewal date and feature access update, and CRM unlocks. Switch plans or downgrade from the same page.
+
+Deployed: add a webhook endpoint at `https://<your-domain>/api/stripe/webhook` in **Developers > Webhooks** with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused` and `customer.subscription.resumed`, and use its signing secret.
+
+**Gating a feature:** wrap the page in `<PlanGate feature="crm">` to show an upgrade prompt, and call `await requireFeature("crm")` (or `requireWithinLimit("members", n)`) in every server action or route handler for it. In SQL policies, `public.workspace_plan(workspace_id)` returns the effective plan.
+
 ## Multi-tenancy rules for new modules
 
 - Every business table gets `workspace_id uuid not null references public.workspaces(id) on delete cascade`.
@@ -98,4 +121,7 @@ supabase/
 | `pnpm db:start` / `pnpm db:stop` | Local Supabase stack (Docker) |
 | `pnpm db:reset` | Re-apply migrations locally |
 | `pnpm db:types` | Regenerate `database.types.ts` from the local DB |
-| `pnpm db:test` | Run the RLS test script against the local DB |
+| `pnpm db:test` | Run the RLS test scripts against the local DB |
+| `pnpm test` | Unit tests (Vitest) |
+| `pnpm stripe:setup` | Create Stripe test products, prices and portal config |
+| `pnpm stripe:listen` | Forward Stripe webhooks to localhost (Stripe CLI) |
