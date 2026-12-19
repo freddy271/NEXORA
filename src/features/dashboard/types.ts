@@ -1,5 +1,6 @@
 import type { ActivityType, TaskStatus } from "../shared/options";
 import type { Contact, Task } from "../shared/types";
+import type { FinanceDocument, FinanceOverview } from "../finance/types";
 import type { ProjectWithProgress } from "../projects/progress";
 
 export interface DashboardData {
@@ -21,6 +22,12 @@ export interface DashboardData {
   pipeline: { stageId: string; name: string; value: number; count: number }[];
   activities: { id: string; type: ActivityType; subject: string; occurred_at: string; href: string | null; context: string | null }[];
   recentContacts: Pick<Contact, "id" | "first_name" | "last_name" | "job_title" | "lifecycle_stage" | "created_at" | "company_id">[];
+  finance: {
+    overview: FinanceOverview | null;
+    unpaidInvoices: (Pick<FinanceDocument, "id" | "number" | "status" | "kind" | "due_date" | "total" | "amount_paid"> & {
+      company: string | null;
+    })[];
+  };
   /** True when the workspace has no tasks, projects, contacts or deals yet. */
   isEmpty: boolean;
 }

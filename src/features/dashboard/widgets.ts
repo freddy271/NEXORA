@@ -14,6 +14,9 @@ export const WIDGET_TYPES = [
   "completion-trend",
   "recent-activity",
   "recent-contacts",
+  "finance-summary",
+  "cash-flow",
+  "unpaid-invoices",
 ] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -23,11 +26,11 @@ export type WidgetSize = (typeof WIDGET_SIZES)[number];
 export interface WidgetDef {
   title: string;
   description: string;
-  module: "Overview" | "Tasks" | "Projects" | "CRM";
+  module: "Overview" | "Tasks" | "Projects" | "CRM" | "Finance";
   defaultSize: WidgetSize;
   sizes: readonly WidgetSize[];
   /** Paid feature the widget's data comes from (see src/lib/billing/plans.ts). */
-  feature?: "crm";
+  feature?: "crm" | "invoices";
 }
 
 export const WIDGETS: Record<WidgetType, WidgetDef> = {
@@ -96,6 +99,28 @@ export const WIDGETS: Record<WidgetType, WidgetDef> = {
     sizes: ["sm", "md"],
     feature: "crm",
   },
+  "finance-summary": {
+    title: "Finances",
+    description: "Income, expenses and profit this month, and what clients owe you.",
+    module: "Finance",
+    defaultSize: "lg",
+    sizes: ["md", "lg"],
+  },
+  "cash-flow": {
+    title: "Cash flow",
+    description: "Income against expenses for the last 6 months.",
+    module: "Finance",
+    defaultSize: "md",
+    sizes: ["md", "lg"],
+  },
+  "unpaid-invoices": {
+    title: "Unpaid invoices",
+    description: "Sent invoices still waiting for payment, overdue first.",
+    module: "Finance",
+    defaultSize: "sm",
+    sizes: ["sm", "md"],
+    feature: "invoices",
+  },
 };
 
 export const widgetSchema = z.object({
@@ -112,9 +137,11 @@ export const layoutSchema = z
 
 export const DEFAULT_LAYOUT: Widget[] = [
   { id: "default-kpis", type: "kpis", size: "lg" },
+  { id: "default-finance", type: "finance-summary", size: "lg" },
   { id: "default-my-tasks", type: "my-tasks", size: "md" },
   { id: "default-pipeline", type: "pipeline-by-stage", size: "md" },
   { id: "default-projects", type: "project-progress", size: "md" },
+  { id: "default-cash-flow", type: "cash-flow", size: "md" },
   { id: "default-trend", type: "completion-trend", size: "md" },
   { id: "default-status", type: "task-status", size: "sm" },
   { id: "default-upcoming", type: "upcoming-tasks", size: "md" },

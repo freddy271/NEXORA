@@ -8,6 +8,7 @@ import type { DashboardData } from "../types";
 import { WIDGETS, type Widget } from "../widgets";
 import { WidgetEmpty } from "./widget-card";
 import { CompletionTrendWidget } from "./widgets/completion-trend-widget";
+import { CashFlowWidget, FinanceSummaryWidget, UnpaidInvoicesWidget } from "./widgets/finance-widgets";
 import { KpisWidget } from "./widgets/kpis-widget";
 import { PipelineWidget } from "./widgets/pipeline-widget";
 import { ProjectProgressWidget } from "./widgets/project-progress-widget";
@@ -23,6 +24,9 @@ export const WIDGET_LINKS: Partial<Record<Widget["type"], string>> = {
   "project-progress": "/projects",
   "pipeline-by-stage": "/crm?tab=pipeline",
   "recent-contacts": "/crm?tab=contacts",
+  "finance-summary": "/finance",
+  "cash-flow": "/finance",
+  "unpaid-invoices": "/finance/invoices",
 };
 
 export function WidgetRenderer({
@@ -31,12 +35,14 @@ export function WidgetRenderer({
   lookups,
   canEdit,
   hasCrm,
+  hasInvoices,
 }: {
   widget: Widget;
   data: DashboardData;
   lookups: Lookups;
   canEdit: boolean;
   hasCrm: boolean;
+  hasInvoices: boolean;
 }) {
   if (WIDGETS[widget.type].feature === "crm" && !hasCrm) {
     return (
@@ -49,6 +55,20 @@ export function WidgetRenderer({
       >
         <LockKeyhole className="mx-auto mb-2 size-4" />
         CRM is available on Pro and above.
+      </WidgetEmpty>
+    );
+  }
+  if (WIDGETS[widget.type].feature === "invoices" && !hasInvoices) {
+    return (
+      <WidgetEmpty
+        action={
+          <Link href="/settings/billing" className="text-xs font-medium text-foreground hover:underline">
+            See plans
+          </Link>
+        }
+      >
+        <LockKeyhole className="mx-auto mb-2 size-4" />
+        Invoices are available on Pro and above.
       </WidgetEmpty>
     );
   }
@@ -87,5 +107,11 @@ export function WidgetRenderer({
       return <RecentActivityWidget activities={data.activities} />;
     case "recent-contacts":
       return <RecentContactsWidget contacts={data.recentContacts} />;
+    case "finance-summary":
+      return <FinanceSummaryWidget data={data.finance} compact={widget.size !== "lg"} />;
+    case "cash-flow":
+      return <CashFlowWidget data={data.finance} />;
+    case "unpaid-invoices":
+      return <UnpaidInvoicesWidget data={data.finance} />;
   }
 }

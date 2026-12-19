@@ -50,6 +50,7 @@ export function DashboardGrid({
   lookups,
   canEdit,
   hasCrm,
+  hasInvoices,
   headerSlot,
 }: {
   initialLayout: Widget[];
@@ -58,6 +59,8 @@ export function DashboardGrid({
   canEdit: boolean;
   /** Whether the workspace's plan includes the CRM. */
   hasCrm: boolean;
+  /** Whether the workspace's plan includes invoices and estimates. */
+  hasInvoices: boolean;
   /** Rendered at the left of the toolbar (e.g. greeting). */
   headerSlot?: React.ReactNode;
 }) {
@@ -185,7 +188,7 @@ export function DashboardGrid({
                       title={WIDGETS[w.type].title}
                       href={WIDGET_LINKS[w.type]}
                       className={cn(editing && "ring-1 ring-primary/10")}
-                      bodyClassName={w.type === "kpis" ? "p-2" : undefined}
+                      bodyClassName={w.type === "kpis" || w.type === "finance-summary" ? "p-2" : undefined}
                       controls={
                         editing ? (
                           <>
@@ -225,7 +228,7 @@ export function DashboardGrid({
                         ) : undefined
                       }
                     >
-                      <WidgetRenderer widget={w} data={data} lookups={lookups} canEdit={canEdit && !editing} hasCrm={hasCrm} />
+                      <WidgetRenderer widget={w} data={data} lookups={lookups} canEdit={canEdit && !editing} hasCrm={hasCrm} hasInvoices={hasInvoices} />
                     </WidgetCard>
                   )}
                 </SortableWidget>
@@ -255,7 +258,7 @@ export function DashboardGrid({
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-sm font-medium">
                       {WIDGETS[type].title}
-                      {WIDGETS[type].feature === "crm" && !hasCrm ? (
+                      {(WIDGETS[type].feature === "crm" && !hasCrm) || (WIDGETS[type].feature === "invoices" && !hasInvoices) ? (
                         <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">Pro</span>
                       ) : null}
                     </p>
@@ -290,7 +293,7 @@ function SortableWidget({
     id: widget.id,
     disabled: !editing,
   });
-  const fixedHeight = widget.type !== "kpis";
+  const fixedHeight = widget.type !== "kpis" && widget.type !== "finance-summary";
   const handle = (
     <button
       ref={setActivatorNodeRef}
