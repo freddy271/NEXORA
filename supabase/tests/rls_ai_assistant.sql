@@ -1,4 +1,4 @@
--- RLS and integrity test for 20261219120000_ai_assistant.sql.
+-- RLS and integrity test for 20261219160000_ai_assistant.sql.
 -- Run against a database with all migrations applied (e.g. `supabase db reset`),
 -- as a superuser:  psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_ai_assistant.sql
 -- Everything runs in a transaction that is rolled back.

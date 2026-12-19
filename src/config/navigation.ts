@@ -62,7 +62,7 @@ export const NAVIGATION: NavGroup[] = [
           "Get weekly summaries and suggested next actions",
           "Draft emails, estimates and reports from your data",
         ],
-        status: "in-development",
+        status: "available",
       },
     ],
   },

@@ -1033,6 +1033,7 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
       departments: {
         Row: {
           created_at: string;
@@ -1474,6 +1475,7 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
       document_folders: {
         Row: {
           created_at: string;
