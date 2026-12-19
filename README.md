@@ -110,7 +110,7 @@ Deployed: add a webhook endpoint at `https://<your-domain>/api/stripe/webhook` i
 - Grant privileges explicitly (new Supabase projects don't auto-grant on new tables): `grant select, insert, update, delete on public.<table> to authenticated; grant all on public.<table> to service_role;` and nothing to `anon`. Without this every query fails with "permission denied for table".
 - Enable RLS and use the helpers in policies: `public.is_workspace_member(workspace_id)` for reads, `public.has_workspace_role(workspace_id, array['owner','admin','member'])` for writes.
 - In server code, get the active workspace with `getCurrentWorkspace()` and always filter by `workspace.id`; RLS is the safety net, not the only check.
-- With Cache Components on, anything that reads cookies or the session must render inside `<Suspense>` (the `(app)` group has a `loading.tsx` for this).
+- With Cache Components on, anything that reads cookies or the session must render inside `<Suspense>`. Each page under `(app)` wraps its data-reading content in its own `<Suspense fallback={<PageSkeleton />}>` (see `dashboard/page.tsx`); the layout's boundary does not cover client navigations between pages, and the dev overlay flags it as an "Instant" error.
 
 ## Scripts
 

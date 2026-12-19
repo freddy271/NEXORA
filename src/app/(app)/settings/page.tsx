@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 
 import { AppearanceForm } from "./appearance-form";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PLANS } from "@/lib/billing/plans";
 import { getCurrentBilling } from "@/lib/billing/server";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { initials } from "@/lib/initials";
 import { createClient } from "@/lib/supabase/server";
 import { canManageWorkspace, ROLE_LABELS, type WorkspaceRole } from "@/lib/workspace/roles";
@@ -41,7 +43,15 @@ async function getMembers(workspaceId: string) {
   }));
 }
 
-export default async function SettingsPage() {
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Settings />
+    </Suspense>
+  );
+}
+
+async function Settings() {
   const { workspace, role, user } = await getCurrentWorkspace();
   const [members, billing] = await Promise.all([getMembers(workspace.id), getCurrentBilling()]);
   const plan = billing.plan;

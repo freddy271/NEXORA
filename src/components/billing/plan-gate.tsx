@@ -1,9 +1,10 @@
 import { LockKeyhole } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { ChoosePlanButton } from "./billing-actions";
 import { PageContainer, PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { Button } from "@/components/ui/button";
 import { hasFeature, minimumPlanFor } from "@/lib/billing/entitlements";
 import { FEATURES, PLANS, type Feature } from "@/lib/billing/plans";
@@ -14,16 +15,26 @@ import { canManageBilling, getCurrentBilling } from "@/lib/billing/server";
  * otherwise an upgrade prompt. This hides UI; server actions and route
  * handlers for the feature must still call requireFeature().
  */
-export async function PlanGate({
-  feature,
-  children,
-  page,
-}: {
+type PlanGateProps = {
   feature: Feature;
   children: ReactNode;
   /** Render the prompt as a full module page with this title and description. */
   page?: { title: string; description?: string };
-}) {
+};
+
+/**
+ * The plan check reads the session, so it streams in behind Suspense; this
+ * keeps navigations instant under Cache Components.
+ */
+export function PlanGate(props: PlanGateProps) {
+  return (
+    <Suspense fallback={props.page ? <PageSkeleton /> : null}>
+      <PlanGateContent {...props} />
+    </Suspense>
+  );
+}
+
+async function PlanGateContent({ feature, children, page }: PlanGateProps) {
   const billing = await getCurrentBilling();
   if (hasFeature(billing.plan, feature)) return children;
 
