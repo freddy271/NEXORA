@@ -15,6 +15,7 @@ export type PaidPlanId = Exclude<PlanId, "free">;
 export const FEATURES = {
   crm: "CRM: customers, leads and pipelines",
   invoices: "Invoices, estimates and receipts",
+  team: "Employee directory, departments and time off",
   inventory: "Inventory and suppliers",
   advancedAnalytics: "Advanced analytics and custom reports",
   aiAssistant: "AI business assistant",
@@ -46,7 +47,7 @@ export type Plan = {
   highlighted?: boolean;
 };
 
-const PRO_FEATURES = ["crm", "invoices"] as const satisfies readonly Feature[];
+const PRO_FEATURES = ["crm", "invoices", "team"] as const satisfies readonly Feature[];
 const BUSINESS_FEATURES = [
   ...PRO_FEATURES,
   "inventory",

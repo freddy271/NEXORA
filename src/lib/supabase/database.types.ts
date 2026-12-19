@@ -693,6 +693,448 @@ export type Database = {
           },
         ];
       };
+      departments: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          id: string;
+          manager_id: string | null;
+          name: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          manager_id?: string | null;
+          name: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          manager_id?: string | null;
+          name?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "departments_manager_id_workspace_id_fkey";
+            columns: ["manager_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "departments_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      employees: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          department_id: string | null;
+          email: string | null;
+          employment_type: string;
+          end_date: string | null;
+          first_name: string;
+          id: string;
+          job_title: string | null;
+          last_name: string | null;
+          location: string | null;
+          manager_id: string | null;
+          notes: string | null;
+          phone: string | null;
+          start_date: string | null;
+          status: string;
+          time_off_allowance: number;
+          updated_at: string;
+          user_id: string | null;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          email?: string | null;
+          employment_type?: string;
+          end_date?: string | null;
+          first_name: string;
+          id?: string;
+          job_title?: string | null;
+          last_name?: string | null;
+          location?: string | null;
+          manager_id?: string | null;
+          notes?: string | null;
+          phone?: string | null;
+          start_date?: string | null;
+          status?: string;
+          time_off_allowance?: number;
+          updated_at?: string;
+          user_id?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          email?: string | null;
+          employment_type?: string;
+          end_date?: string | null;
+          first_name?: string;
+          id?: string;
+          job_title?: string | null;
+          last_name?: string | null;
+          location?: string | null;
+          manager_id?: string | null;
+          notes?: string | null;
+          phone?: string | null;
+          start_date?: string | null;
+          status?: string;
+          time_off_allowance?: number;
+          updated_at?: string;
+          user_id?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "employees_department_id_workspace_id_fkey";
+            columns: ["department_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "employees_manager_id_workspace_id_fkey";
+            columns: ["manager_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "employees_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employees_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
+      inventory_locations: {
+        Row: {
+          address: string | null;
+          created_at: string;
+          id: string;
+          is_default: boolean;
+          name: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          address?: string | null;
+          created_at?: string;
+          id?: string;
+          is_default?: boolean;
+          name: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          address?: string | null;
+          created_at?: string;
+          id?: string;
+          is_default?: boolean;
+          name?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inventory_locations_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      product_stock: {
+        Row: {
+          location_id: string;
+          product_id: string;
+          quantity: number;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          location_id: string;
+          product_id: string;
+          quantity?: number;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          location_id?: string;
+          product_id?: string;
+          quantity?: number;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_stock_location_id_workspace_id_fkey";
+            columns: ["location_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "inventory_locations";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "product_stock_product_id_workspace_id_fkey";
+            columns: ["product_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "product_stock_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      products: {
+        Row: {
+          category: string | null;
+          cost_price: number;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          reorder_point: number | null;
+          reorder_quantity: number | null;
+          sale_price: number | null;
+          sku: string | null;
+          supplier_id: string | null;
+          unit: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          category?: string | null;
+          cost_price?: number;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          reorder_point?: number | null;
+          reorder_quantity?: number | null;
+          sale_price?: number | null;
+          sku?: string | null;
+          supplier_id?: string | null;
+          unit?: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          category?: string | null;
+          cost_price?: number;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          reorder_point?: number | null;
+          reorder_quantity?: number | null;
+          sale_price?: number | null;
+          sku?: string | null;
+          supplier_id?: string | null;
+          unit?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "products_supplier_id_workspace_id_fkey";
+            columns: ["supplier_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "products_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stock_movements: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          location_id: string;
+          note: string | null;
+          occurred_at: string;
+          product_id: string;
+          quantity: number;
+          reference: string | null;
+          to_location_id: string | null;
+          type: string;
+          unit_cost: number | null;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          location_id: string;
+          note?: string | null;
+          occurred_at?: string;
+          product_id: string;
+          quantity: number;
+          reference?: string | null;
+          to_location_id?: string | null;
+          type: string;
+          unit_cost?: number | null;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          location_id?: string;
+          note?: string | null;
+          occurred_at?: string;
+          product_id?: string;
+          quantity?: number;
+          reference?: string | null;
+          to_location_id?: string | null;
+          type?: string;
+          unit_cost?: number | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_location_id_workspace_id_fkey";
+            columns: ["location_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "inventory_locations";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_workspace_id_fkey";
+            columns: ["product_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "stock_movements_to_location_id_workspace_id_fkey";
+            columns: ["to_location_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "inventory_locations";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "stock_movements_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      time_off_requests: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          days: number;
+          employee_id: string;
+          end_date: string;
+          id: string;
+          note: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          start_date: string;
+          status: string;
+          type: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          days: number;
+          employee_id: string;
+          end_date: string;
+          id?: string;
+          note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          start_date: string;
+          status?: string;
+          type?: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          days?: number;
+          employee_id?: string;
+          end_date?: string;
+          id?: string;
+          note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          start_date?: string;
+          status?: string;
+          type?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "time_off_requests_employee_id_workspace_id_fkey";
+            columns: ["employee_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "time_off_requests_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       project_task_counts: {

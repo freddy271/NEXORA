@@ -35,6 +35,7 @@ export function fromDbError(error: PostgrestError, entity = "record"): ActionRes
       return fail(`Some values for this ${entity} are invalid.`);
     case "P0001":
       if (error.hint === "plan_limit") return fail(`${error.message}. Upgrade your plan in Settings > Billing.`);
+      if (error.hint === "insufficient_stock") return fail(`${error.message}.`);
       console.error(`[db] ${entity}:`, error);
       return fail(`Something went wrong while saving the ${entity}. Please try again.`);
     case "PGRST116":

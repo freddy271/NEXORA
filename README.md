@@ -14,6 +14,8 @@ All-in-one business workspace: finances, projects, tasks, CRM, inventory, team, 
 - Settings: profile name, workspace rename (owner/admin), member list, theme
 - Module pages (Finances, Projects, Tasks, CRM, Inventory, Team, Analytics, Documents, AI Assistant) show an honest "in development" state
 - Stripe subscriptions per workspace (Free, Pro, Business, Enterprise): public `/pricing` page, Checkout, customer portal, plan changes with proration, webhook sync, and plan gates on CRM, Inventory and AI Assistant
+- Inventory (Business plan and up): products, stock per location from an append-only movement ledger (receive, issue, transfer, count), low-stock alerts, suppliers as CRM companies, reorder tasks
+- Team: member roles on every plan; employee directory, departments, managers and time off requests with approvals on Pro and up
 
 ## Run it locally (Windows)
 

@@ -8,6 +8,7 @@ export interface TaskFilters {
   contactId?: string | null;
   companyId?: string | null;
   dealId?: string | null;
+  assigneeId?: string | null;
   limit?: number;
 }
 
@@ -20,6 +21,7 @@ export async function listTasks({ supabase, workspaceId }: ModuleContext, filter
   if (filters.contactId) query = query.eq("contact_id", filters.contactId);
   if (filters.companyId) query = query.eq("company_id", filters.companyId);
   if (filters.dealId) query = query.eq("deal_id", filters.dealId);
+  if (filters.assigneeId) query = query.eq("assignee_id", filters.assigneeId);
 
   const { data, error } = await query
     .order("position", { ascending: true })

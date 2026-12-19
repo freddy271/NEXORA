@@ -25,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { minimumPlanFor } from "@/lib/billing/entitlements";
+import { PLANS, type Feature } from "@/lib/billing/plans";
 import { cn } from "@/lib/utils";
 
 import { EmptyState } from "../../shared/components/empty-state";
@@ -50,6 +52,7 @@ export function DashboardGrid({
   lookups,
   canEdit,
   hasCrm,
+  enabledFeatures,
   headerSlot,
 }: {
   initialLayout: Widget[];
@@ -58,6 +61,8 @@ export function DashboardGrid({
   canEdit: boolean;
   /** Whether the workspace's plan includes the CRM. */
   hasCrm: boolean;
+  /** Paid features included in the workspace's plan (gates widgets). */
+  enabledFeatures: readonly Feature[];
   /** Rendered at the left of the toolbar (e.g. greeting). */
   headerSlot?: React.ReactNode;
 }) {
@@ -225,7 +230,7 @@ export function DashboardGrid({
                         ) : undefined
                       }
                     >
-                      <WidgetRenderer widget={w} data={data} lookups={lookups} canEdit={canEdit && !editing} hasCrm={hasCrm} />
+                      <WidgetRenderer widget={w} data={data} lookups={lookups} canEdit={canEdit && !editing} hasCrm={hasCrm} enabledFeatures={enabledFeatures} />
                     </WidgetCard>
                   )}
                 </SortableWidget>
@@ -255,8 +260,10 @@ export function DashboardGrid({
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-sm font-medium">
                       {WIDGETS[type].title}
-                      {WIDGETS[type].feature === "crm" && !hasCrm ? (
-                        <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">Pro</span>
+                      {WIDGETS[type].feature && !enabledFeatures.includes(WIDGETS[type].feature) ? (
+                        <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">
+                          {PLANS[minimumPlanFor(WIDGETS[type].feature)].name}
+                        </span>
                       ) : null}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{WIDGETS[type].description}</p>
