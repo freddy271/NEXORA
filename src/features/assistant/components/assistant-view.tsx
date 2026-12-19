@@ -38,6 +38,7 @@ export function AssistantView({
   initialMessages,
   missingConversation,
   configured,
+  providerMissing,
   canWrite,
   usage,
   userName,
@@ -47,6 +48,8 @@ export function AssistantView({
   initialMessages: ChatItem[];
   missingConversation: boolean;
   configured: boolean;
+  /** The open conversation used an AI service that is no longer set up (another one is). */
+  providerMissing: boolean;
   canWrite: boolean;
   usage: { used: number; limit: number | null };
   userName: string | null;
@@ -90,9 +93,11 @@ export function AssistantView({
     return ok;
   };
 
-  const disabledReason = !configured
-    ? "The assistant isn't connected yet"
-    : limitReached
+  const disabledReason = providerMissing
+    ? "Start a new conversation to keep going"
+    : !configured
+      ? "The assistant isn't connected yet"
+      : limitReached
       ? "Monthly AI request limit reached"
       : undefined;
   const firstName = userName?.split(" ")[0];
@@ -175,13 +180,22 @@ export function AssistantView({
 
         <div className="shrink-0 px-4 pb-4 sm:px-6">
           <div className="mx-auto w-full max-w-3xl space-y-2">
-            {!configured ? (
+            {providerMissing ? (
+              <Alert>
+                <KeyRound />
+                <AlertTitle>This conversation is read-only</AlertTitle>
+                <AlertDescription>
+                  It was started with an AI service that isn&rsquo;t set up anymore. Start a new conversation to keep
+                  going.
+                </AlertDescription>
+              </Alert>
+            ) : !configured ? (
               <Alert>
                 <KeyRound />
                 <AlertTitle>The assistant isn&rsquo;t connected yet</AlertTitle>
                 <AlertDescription>
-                  Whoever hosts this Nexora workspace needs to add an Anthropic API key (ANTHROPIC_API_KEY) to the
-                  server environment and restart it.
+                  Whoever hosts this Nexora workspace needs to add an AI key to the server environment and restart it:
+                  GEMINI_API_KEY (free from Google AI Studio) or ANTHROPIC_API_KEY.
                 </AlertDescription>
               </Alert>
             ) : null}

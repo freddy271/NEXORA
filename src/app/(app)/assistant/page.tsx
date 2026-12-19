@@ -5,10 +5,9 @@ import { PlanGate } from "@/components/billing/plan-gate";
 import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { findNavItem } from "@/config/navigation";
 import { AssistantView } from "@/features/assistant/components/assistant-view";
-import { isAssistantConfigured } from "@/features/assistant/config";
 import { countRequestsThisMonth, getConversation, getMessages, listConversations } from "@/features/assistant/queries";
+import { activeProvider, getProvider } from "@/features/assistant/providers";
 import { toolLabel } from "@/features/assistant/tools";
-import { toChatItems } from "@/features/assistant/transcript";
 import { canWrite, getModuleContext } from "@/features/shared/context";
 import { getCurrentBilling } from "@/lib/billing/server";
 import { idSchema } from "@/features/shared/validation";
@@ -38,7 +37,11 @@ async function AssistantContent({ searchParams }: { searchParams: SearchParams }
     countRequestsThisMonth(ctx),
     requestedId.success ? getConversation(ctx, requestedId.data) : Promise.resolve(null),
   ]);
-  const messages = active ? toChatItems(await getMessages(ctx, active.id), toolLabel) : [];
+  const stored = active ? getProvider(active.provider) : null;
+  const messages = active && stored ? stored.toChatItems(await getMessages(ctx, active.id), toolLabel) : [];
+  const current = activeProvider();
+  // An old conversation can be read, but only continued if its AI service is still set up.
+  const configured = active ? Boolean(stored?.isConfigured()) : Boolean(current);
 
   return (
     <AssistantView
@@ -48,7 +51,8 @@ async function AssistantContent({ searchParams }: { searchParams: SearchParams }
       activeId={active?.id ?? null}
       initialMessages={messages}
       missingConversation={requestedId.success && !active}
-      configured={isAssistantConfigured()}
+      configured={configured}
+      providerMissing={Boolean(active) && !configured && Boolean(current)}
       canWrite={canWrite(ctx.role)}
       usage={{ used, limit: billing.entitlements.limits.aiRequestsPerMonth }}
       userName={billing.user.fullName}

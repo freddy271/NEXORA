@@ -2,31 +2,23 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-import { ASSISTANT_MODEL, MAX_STEPS } from "./config";
-import { SYSTEM_PROMPT } from "./prompt";
-import { apiTools, runTool, type AssistantTool, type ToolContext } from "./tools";
-import { replayableContent, type AssistantEvent } from "./transcript";
+import { ANTHROPIC_MODEL, MAX_STEPS } from "../config";
+import { SYSTEM_PROMPT } from "../prompt";
+import { apiTools, runTool } from "../tools";
+import { repairHistory, replayableContent, toChatItems, type AssistantEvent, type StoredMessage } from "../transcript";
+import type { AssistantProvider, ProviderMessage, RunOptions } from "./types";
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type Block = Anthropic.Beta.BetaContentBlockParam;
 
-export interface TurnUsage {
-  inputTokens: number;
-  outputTokens: number;
-}
+let client: Anthropic | null = null;
 
-export interface RunOptions {
-  client: Anthropic;
-  ctx: ToolContext;
-  tools: AssistantTool[];
-  /** Per-request facts (date, user, role) appended after the cached system prompt. */
-  context: string;
-  /** Prior conversation plus the new question, oldest first. */
-  messages: MessageParam[];
-  /** Saves new API messages in order. Called after each completed step. */
-  persist: (messages: MessageParam[]) => Promise<void>;
-  signal: AbortSignal;
-  usage: TurnUsage;
+/** Server-only Claude client. The API key never leaves the server. */
+function getAnthropic() {
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not set.");
+  // authToken: null so an ANTHROPIC_AUTH_TOKEN in the environment is never sent instead.
+  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, authToken: null });
+  return client;
 }
 
 /**
@@ -34,9 +26,10 @@ export interface RunOptions {
  * user's own RLS session, feed results back, and repeat until Claude answers
  * or MAX_STEPS is reached. Yields UI events as they happen.
  */
-export async function* runAssistant(opts: RunOptions): AsyncGenerator<AssistantEvent> {
-  const { client, ctx, tools, signal, usage } = opts;
-  const messages = [...opts.messages];
+async function* runClaude(opts: RunOptions): AsyncGenerator<AssistantEvent> {
+  const { ctx, tools, signal, usage } = opts;
+  const client = getAnthropic();
+  const messages = [...opts.messages] as unknown as MessageParam[];
   const toolDefs = apiTools(tools);
   let retries = 0;
 
@@ -46,7 +39,7 @@ export async function* runAssistant(opts: RunOptions): AsyncGenerator<AssistantE
     try {
       const stream = client.beta.messages.stream(
         {
-          model: ASSISTANT_MODEL,
+          model: ANTHROPIC_MODEL,
           max_tokens: 32000,
           // On a safety decline the API retries on a fallback model in the same call.
           betas: ["server-side-fallback-2026-07-01"],
@@ -100,7 +93,7 @@ export async function* runAssistant(opts: RunOptions): AsyncGenerator<AssistantE
     const toolUses = content.filter((b): b is Anthropic.Beta.BetaToolUseBlockParam => b.type === "tool_use");
 
     if (message.stop_reason === "refusal") {
-      if (content.length) await opts.persist([{ role: "assistant", content }]);
+      if (content.length) await opts.persist([{ role: "assistant", content }] as ProviderMessage[]);
       yield { type: "notice", text: "I can't help with that request." };
       return;
     }
@@ -108,7 +101,7 @@ export async function* runAssistant(opts: RunOptions): AsyncGenerator<AssistantE
     if (!toolUses.length || message.stop_reason === "max_tokens") {
       // A tool input cut off at max_tokens may parse as a valid partial object: never run it.
       const finalContent = message.stop_reason === "max_tokens" ? content.filter((b) => b.type !== "tool_use") : content;
-      if (finalContent.length) await opts.persist([{ role: "assistant", content: finalContent }]);
+      if (finalContent.length) await opts.persist([{ role: "assistant", content: finalContent }] as ProviderMessage[]);
       if (message.stop_reason === "max_tokens") yield { type: "notice", text: "The reply was cut off because it got too long." };
       return;
     }
@@ -138,7 +131,7 @@ export async function* runAssistant(opts: RunOptions): AsyncGenerator<AssistantE
       })),
     };
     const assistantTurn: MessageParam = { role: "assistant", content };
-    await opts.persist([assistantTurn, toolResults]);
+    await opts.persist([assistantTurn, toolResults] as ProviderMessage[]);
     messages.push(assistantTurn, toolResults);
   }
 
@@ -147,3 +140,28 @@ export async function* runAssistant(opts: RunOptions): AsyncGenerator<AssistantE
     text: "I stopped after several steps without finishing. Try a more specific question.",
   };
 }
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Anthropic.RateLimitError) return "The assistant is busy right now. Please try again in a minute.";
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+    return "The assistant's API key was rejected. Ask the person who runs Nexora to check ANTHROPIC_API_KEY.";
+  }
+  if (error instanceof Anthropic.InternalServerError || error instanceof Anthropic.APIConnectionError) {
+    return "The AI service is temporarily unavailable. Please try again.";
+  }
+  if (error instanceof Anthropic.BadRequestError) return "The assistant couldn't process this conversation. Start a new one and try again.";
+  return "Something went wrong while answering. Please try again.";
+}
+
+export const anthropicProvider: AssistantProvider = {
+  id: "anthropic",
+  label: "Claude",
+  model: ANTHROPIC_MODEL,
+  isConfigured: () => Boolean(process.env.ANTHROPIC_API_KEY),
+  question: (text) => ({ role: "user", content: [{ type: "text", text }] }),
+  repairHistory: (messages) => repairHistory(messages as { role: "user" | "assistant"; content: Block[] }[]),
+  toChatItems: (messages, labelFor) => toChatItems(messages as unknown as StoredMessage[], labelFor),
+  run: runClaude,
+  errorMessage,
+  isAbort: (error) => error instanceof Anthropic.APIUserAbortError,
+};

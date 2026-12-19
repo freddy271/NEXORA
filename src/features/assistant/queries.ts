@@ -28,7 +28,7 @@ export async function listConversations({ supabase, workspaceId, userId }: Modul
 export async function getConversation({ supabase, workspaceId, userId }: ModuleContext, id: string) {
   const { data, error } = await supabase
     .from("ai_conversations")
-    .select("id, title, updated_at")
+    .select("id, title, updated_at, provider")
     .eq("workspace_id", workspaceId)
     .eq("user_id", userId)
     .eq("id", id)

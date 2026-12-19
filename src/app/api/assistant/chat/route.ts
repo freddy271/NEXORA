@@ -1,19 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { runAssistant, type TurnUsage } from "@/features/assistant/agent";
-import {
-  ASSISTANT_MODEL,
-  getAnthropic,
-  isAssistantConfigured,
-  MAX_HISTORY_MESSAGES,
-  MAX_QUESTION_LENGTH,
-} from "@/features/assistant/config";
+import { MAX_HISTORY_MESSAGES, MAX_QUESTION_LENGTH } from "@/features/assistant/config";
 import { workspaceContext } from "@/features/assistant/prompt";
 import { countRequestsThisMonth, getConversation, getMessages } from "@/features/assistant/queries";
+import { activeProvider, getProvider, type AssistantProvider, type ProviderMessage, type TurnUsage } from "@/features/assistant/providers";
 import { availableTools } from "@/features/assistant/tools";
-import { repairHistory, titleFrom, type AssistantEvent } from "@/features/assistant/transcript";
+import { titleFrom, type AssistantEvent } from "@/features/assistant/transcript";
 import { canWrite, getModuleContext } from "@/features/shared/context";
 import { getMembers } from "@/features/shared/lookups";
 import { getCurrentUser } from "@/lib/auth";
@@ -38,18 +31,6 @@ function localDate(timeZone: string): { today: string; timeZone: string } {
   } catch {
     return { today: new Date().toISOString().slice(0, 10), timeZone: "UTC" };
   }
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof Anthropic.RateLimitError) return "The assistant is busy right now. Please try again in a minute.";
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-    return "The assistant's API key was rejected. Ask the person who runs Nexora to check ANTHROPIC_API_KEY.";
-  }
-  if (error instanceof Anthropic.InternalServerError || error instanceof Anthropic.APIConnectionError) {
-    return "The AI service is temporarily unavailable. Please try again.";
-  }
-  if (error instanceof Anthropic.BadRequestError) return "The assistant couldn't process this conversation. Start a new one and try again.";
-  return "Something went wrong while answering. Please try again.";
 }
 
 /**
@@ -77,12 +58,12 @@ export async function POST(request: NextRequest) {
     throw error;
   }
 
-  if (!isAssistantConfigured()) {
-    return NextResponse.json(
-      { error: "The AI assistant isn't set up on this server yet (ANTHROPIC_API_KEY is missing)." },
+  const notSetUp = () =>
+    NextResponse.json(
+      { error: "The AI assistant isn't set up on this server yet (add GEMINI_API_KEY or ANTHROPIC_API_KEY)." },
       { status: 503 },
     );
-  }
+  if (!conversationId && !activeProvider()) return notSetUp();
 
   const ctx = await getModuleContext();
 
@@ -96,10 +77,21 @@ export async function POST(request: NextRequest) {
 
   // Load or start the conversation (RLS: only the user's own).
   let conversation: { id: string; title: string };
+  let provider: AssistantProvider;
   let history: Awaited<ReturnType<typeof getMessages>> = [];
   if (conversationId) {
     const existing = await getConversation(ctx, conversationId);
     if (!existing) return NextResponse.json({ error: "This conversation no longer exists." }, { status: 404 });
+    // A conversation continues on the AI service it started with: stored messages are in its format.
+    const stored = getProvider(existing.provider);
+    if (!stored?.isConfigured()) {
+      if (!activeProvider()) return notSetUp();
+      return NextResponse.json(
+        { error: "This conversation used a different AI service that isn't set up anymore. Start a new conversation to keep going." },
+        { status: 409 },
+      );
+    }
+    provider = stored;
     conversation = existing;
     history = await getMessages(ctx, conversationId);
     if (history.length >= MAX_HISTORY_MESSAGES) {
@@ -109,9 +101,10 @@ export async function POST(request: NextRequest) {
       );
     }
   } else {
+    provider = activeProvider()!;
     const { data, error } = await ctx.supabase
       .from("ai_conversations")
-      .insert({ workspace_id: ctx.workspaceId, user_id: ctx.userId, title: titleFrom(message) })
+      .insert({ workspace_id: ctx.workspaceId, user_id: ctx.userId, title: titleFrom(message), provider: provider.id })
       .select("id, title")
       .single();
     if (error) {
@@ -121,25 +114,25 @@ export async function POST(request: NextRequest) {
     conversation = data;
   }
 
-  const persist = async (messages: Anthropic.Beta.BetaMessageParam[]) => {
+  const persist = async (messages: ProviderMessage[]) => {
     const { error } = await ctx.supabase.from("ai_messages").insert(
       messages.map((m) => ({
         conversation_id: conversation.id,
         workspace_id: ctx.workspaceId,
         user_id: ctx.userId,
         role: m.role,
-        content: (typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content) as unknown as Json[],
+        content: m.content as Json[],
       })),
     );
     if (error) throw new Error(`Failed to save messages: ${error.message}`);
   };
 
-  const question: Anthropic.Beta.BetaMessageParam = { role: "user", content: [{ type: "text", text: message }] };
+  const question = provider.question(message);
   const [members, usageRow] = await Promise.all([
     getMembers(ctx),
     ctx.supabase
       .from("ai_usage_events")
-      .insert({ workspace_id: ctx.workspaceId, user_id: ctx.userId, conversation_id: conversation.id, model: ASSISTANT_MODEL })
+      .insert({ workspace_id: ctx.workspaceId, user_id: ctx.userId, conversation_id: conversation.id, model: provider.model })
       .select("id")
       .single(),
     persist([question]),
@@ -178,12 +171,11 @@ export async function POST(request: NextRequest) {
       void (async () => {
         send({ type: "conversation", id: conversation.id, title: conversation.title });
         try {
-          for await (const event of runAssistant({
-            client: getAnthropic(),
+          for await (const event of provider.run({
             ctx: toolCtx,
             tools,
             context,
-            messages: [...repairHistory(history.map(({ role, content }) => ({ role, content }))), question],
+            messages: provider.repairHistory([...history.map(({ role, content }) => ({ role, content })), question]),
             persist,
             signal: abort.signal,
             usage,
@@ -192,9 +184,9 @@ export async function POST(request: NextRequest) {
           }
           send({ type: "done" });
         } catch (error) {
-          if (!(error instanceof Anthropic.APIUserAbortError) && !abort.signal.aborted) {
-            console.error("[assistant] turn failed", error);
-            send({ type: "error", message: errorMessage(error) });
+          if (!provider.isAbort(error) && !abort.signal.aborted) {
+            console.error(`[assistant] ${provider.id} turn failed`, error);
+            send({ type: "error", message: provider.errorMessage(error) });
           }
         } finally {
           if (usageRow.data) {
