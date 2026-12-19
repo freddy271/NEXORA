@@ -2,8 +2,10 @@ import { ArrowLeft, Briefcase, Building2, Mail, Megaphone, Phone, StickyNote, Us
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanGate } from "@/components/billing/plan-gate";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { PageContainer } from "@/components/page-header";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -26,9 +28,11 @@ export const metadata: Metadata = { title: "Contact" };
 
 export default function ContactPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
-      <ContactPageContent params={params} />
-    </PlanGate>
+    <Suspense fallback={<PageSkeleton />}>
+      <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
+        <ContactPageContent params={params} />
+      </PlanGate>
+    </Suspense>
   );
 }
 

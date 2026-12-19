@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PlanGate } from "@/components/billing/plan-gate";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { PageContainer, PageHeader } from "@/components/page-header";
 import { CrmView, type CrmTab } from "@/features/crm/components/crm-view";
 import { listCompanies, listContacts, listDealStages, listDeals } from "@/features/crm/queries";
@@ -13,9 +15,11 @@ const TABS: CrmTab[] = ["contacts", "companies", "pipeline"];
 
 export default function CrmPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   return (
-    <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
-      <CrmContent searchParams={searchParams} />
-    </PlanGate>
+    <Suspense fallback={<PageSkeleton />}>
+      <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
+        <CrmContent searchParams={searchParams} />
+      </PlanGate>
+    </Suspense>
   );
 }
 

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { PageContainer } from "@/components/page-header";
 import { DashboardGrid } from "@/features/dashboard/components/dashboard-grid";
 import { DashboardWelcome } from "@/features/dashboard/components/welcome";
@@ -12,7 +14,15 @@ import { getLookups } from "@/features/shared/lookups";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default async function DashboardPage() {
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DashboardPageContent />
+    </Suspense>
+  );
+}
+
+async function DashboardPageContent() {
   const [ctx, billing] = await Promise.all([getModuleContext(), getCurrentBilling()]);
   const enabledFeatures = PLANS[billing.plan].features;
   const [layout, data, lookups] = await Promise.all([

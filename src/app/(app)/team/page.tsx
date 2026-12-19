@@ -1,7 +1,9 @@
 import { startOfYear, format } from "date-fns";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PageContainer, PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { findNavItem } from "@/config/navigation";
 import { getModuleContext } from "@/features/shared/context";
 import { getMembers } from "@/features/shared/lookups";
@@ -16,7 +18,15 @@ export const metadata: Metadata = { title: item.title };
 
 const TABS: TeamTab[] = ["people", "time-off", "departments", "members"];
 
-export default async function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <TeamContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TeamContent({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const [{ tab }, ctx, billing] = await Promise.all([searchParams, getModuleContext(), getCurrentBilling()]);
   const hasTeam = hasFeature(billing.plan, "team");
   const yearStart = format(startOfYear(new Date()), "yyyy-MM-dd");

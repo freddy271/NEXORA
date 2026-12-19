@@ -1,10 +1,12 @@
 import { differenceInMonths, parseISO } from "date-fns";
 import { ArrowLeft, Briefcase, CalendarDays, Mail, MapPin, Network, Phone, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PlanGate } from "@/components/billing/plan-gate";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { PageContainer } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { findNavItem } from "@/config/navigation";
@@ -32,9 +34,11 @@ export const metadata: Metadata = { title: "Employee" };
 
 export default function EmployeePage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <PlanGate feature="team" page={{ title: item.title, description: item.description }}>
-      <EmployeeContent params={params} />
-    </PlanGate>
+    <Suspense fallback={<PageSkeleton />}>
+      <PlanGate feature="team" page={{ title: item.title, description: item.description }}>
+        <EmployeeContent params={params} />
+      </PlanGate>
+    </Suspense>
   );
 }
 

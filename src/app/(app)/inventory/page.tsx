@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PlanGate } from "@/components/billing/plan-gate";
+import { PageSkeleton } from "@/components/shell/app-shell-skeleton";
 import { PageContainer, PageHeader } from "@/components/page-header";
 import { findNavItem } from "@/config/navigation";
 import { InventoryView, type InventoryTab } from "@/features/inventory/components/inventory-view";
@@ -20,9 +22,11 @@ type SearchParams = Promise<{ tab?: string; filter?: string }>;
 
 export default function InventoryPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <PlanGate feature="inventory" page={{ title: item.title, description: item.description }}>
-      <InventoryContent searchParams={searchParams} />
-    </PlanGate>
+    <Suspense fallback={<PageSkeleton />}>
+      <PlanGate feature="inventory" page={{ title: item.title, description: item.description }}>
+        <InventoryContent searchParams={searchParams} />
+      </PlanGate>
+    </Suspense>
   );
 }
 
