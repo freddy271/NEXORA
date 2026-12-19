@@ -531,3 +531,17 @@ grant select, insert, update, delete on
   public.projects, public.tasks, public.activities, public.dashboard_layouts
   to authenticated;
 grant select on public.project_task_counts to authenticated;
+
+-- Explicit privileges: don't rely on default privileges (some projects don't
+-- auto-grant on new public tables). Server jobs use the service role; anon
+-- gets nothing.
+grant all on
+  public.companies, public.contacts, public.deal_stages, public.deals,
+  public.projects, public.tasks, public.activities, public.dashboard_layouts,
+  public.project_task_counts
+  to service_role;
+revoke all on
+  public.companies, public.contacts, public.deal_stages, public.deals,
+  public.projects, public.tasks, public.activities, public.dashboard_layouts,
+  public.project_task_counts
+  from anon;
