@@ -49,12 +49,15 @@ export function DashboardGrid({
   data,
   lookups,
   canEdit,
+  hasCrm,
   headerSlot,
 }: {
   initialLayout: Widget[];
   data: DashboardData;
   lookups: Lookups;
   canEdit: boolean;
+  /** Whether the workspace's plan includes the CRM. */
+  hasCrm: boolean;
   /** Rendered at the left of the toolbar (e.g. greeting). */
   headerSlot?: React.ReactNode;
 }) {
@@ -222,7 +225,7 @@ export function DashboardGrid({
                         ) : undefined
                       }
                     >
-                      <WidgetRenderer widget={w} data={data} lookups={lookups} canEdit={canEdit && !editing} />
+                      <WidgetRenderer widget={w} data={data} lookups={lookups} canEdit={canEdit && !editing} hasCrm={hasCrm} />
                     </WidgetCard>
                   )}
                 </SortableWidget>
@@ -250,7 +253,12 @@ export function DashboardGrid({
                   className="group flex items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:border-foreground/20 hover:bg-muted/40"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{WIDGETS[type].title}</p>
+                    <p className="flex items-center gap-1.5 text-sm font-medium">
+                      {WIDGETS[type].title}
+                      {WIDGETS[type].feature === "crm" && !hasCrm ? (
+                        <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">Pro</span>
+                      ) : null}
+                    </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{WIDGETS[type].description}</p>
                     <p className="mt-1.5 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">
                       {WIDGETS[type].module}

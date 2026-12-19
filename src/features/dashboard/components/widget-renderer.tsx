@@ -1,8 +1,12 @@
 "use client";
 
+import { LockKeyhole } from "lucide-react";
+import Link from "next/link";
+
 import type { Lookups } from "../../shared/types";
 import type { DashboardData } from "../types";
-import type { Widget } from "../widgets";
+import { WIDGETS, type Widget } from "../widgets";
+import { WidgetEmpty } from "./widget-card";
 import { CompletionTrendWidget } from "./widgets/completion-trend-widget";
 import { KpisWidget } from "./widgets/kpis-widget";
 import { PipelineWidget } from "./widgets/pipeline-widget";
@@ -26,15 +30,31 @@ export function WidgetRenderer({
   data,
   lookups,
   canEdit,
+  hasCrm,
 }: {
   widget: Widget;
   data: DashboardData;
   lookups: Lookups;
   canEdit: boolean;
+  hasCrm: boolean;
 }) {
+  if (WIDGETS[widget.type].feature === "crm" && !hasCrm) {
+    return (
+      <WidgetEmpty
+        action={
+          <Link href="/settings/billing" className="text-xs font-medium text-foreground hover:underline">
+            See plans
+          </Link>
+        }
+      >
+        <LockKeyhole className="mx-auto mb-2 size-4" />
+        CRM is available on Pro and above.
+      </WidgetEmpty>
+    );
+  }
   switch (widget.type) {
     case "kpis":
-      return <KpisWidget data={data.kpis} compact={widget.size !== "lg"} />;
+      return <KpisWidget data={data.kpis} compact={widget.size !== "lg"} hasCrm={hasCrm} />;
     case "my-tasks":
       return (
         <TaskListWidget

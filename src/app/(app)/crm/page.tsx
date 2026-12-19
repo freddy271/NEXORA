@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlanGate } from "@/components/billing/plan-gate";
 import { PageContainer, PageHeader } from "@/components/page-header";
 import { CrmView, type CrmTab } from "@/features/crm/components/crm-view";
 import { listCompanies, listContacts, listDealStages, listDeals } from "@/features/crm/queries";
@@ -10,7 +11,15 @@ export const metadata: Metadata = { title: "CRM" };
 
 const TABS: CrmTab[] = ["contacts", "companies", "pipeline"];
 
-export default async function CrmPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default function CrmPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  return (
+    <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
+      <CrmContent searchParams={searchParams} />
+    </PlanGate>
+  );
+}
+
+async function CrmContent({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const [{ tab }, ctx] = await Promise.all([searchParams, getModuleContext()]);
   const [contacts, companies, stages, deals, lookups] = await Promise.all([
     listContacts(ctx),

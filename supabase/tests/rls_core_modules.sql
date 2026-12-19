@@ -21,11 +21,35 @@ with x as (
   insert into public.projects (workspace_id, name) values ((select v from t_ids where k='ws_b'), 'Secret B') returning id
 ) insert into t_ids select 'proj_b', id from x;
 
+-- Free plan: no CRM writes, project notes allowed, max 3 projects
+do $$ begin
+  begin
+    insert into public.companies (workspace_id, name) values ((select v from t_ids where k='ws_b'), 'Free Co');
+    raise exception 'free plan CRM insert should fail';
+  exception when insufficient_privilege then null; end;
+end $$;
+insert into public.activities (workspace_id, type, subject, project_id)
+values ((select v from t_ids where k='ws_b'), 'note', 'Project note on free', (select v from t_ids where k='proj_b'));
+insert into public.projects (workspace_id, name) values
+  ((select v from t_ids where k='ws_b'), 'B2'), ((select v from t_ids where k='ws_b'), 'B3');
+do $$ begin
+  begin
+    insert into public.projects (workspace_id, name) values ((select v from t_ids where k='ws_b'), 'B4');
+    raise exception 'fourth project on free should fail';
+  exception when raise_exception then null; end;
+end $$;
+
 -- Workspace A
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', true);
 insert into t_ids select 'ws_a', id from public.create_workspace('Acme');
 insert into public.workspace_members (workspace_id, user_id, role)
 values ((select v from t_ids where k='ws_a'), '00000000-0000-0000-0000-0000000000a2', 'viewer');
+
+-- Workspace A is on Pro (subscriptions are written by the service role only)
+reset role;
+insert into public.workspace_subscriptions (workspace_id, plan, status)
+values ((select v from t_ids where k='ws_a'), 'pro', 'active');
+set local role authenticated;
 
 do $$ begin
   assert (select count(*) from public.deal_stages where workspace_id = (select v from t_ids where k='ws_a')) = 6,

@@ -157,7 +157,7 @@ export function ActivityTimeline({
                     <p className="text-xs text-muted-foreground">
                       {ACTIVITY_TYPE.get(a.type).label}
                       {author ? ` · ${memberName(author)}` : ""} ·{" "}
-                      <time dateTime={a.occurred_at} title={formatDate(a.occurred_at, "PPpp")}>
+                      <time dateTime={a.occurred_at} title={formatDate(a.occurred_at, "PPpp")} suppressHydrationWarning>
                         {formatRelative(a.occurred_at)}
                       </time>
                     </p>

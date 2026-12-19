@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { fail, fromDbError, fromZodError, ok, type ActionResult } from "../shared/action-result";
+import { checkFeature } from "../shared/billing";
 import { canWrite, getModuleContext, type ModuleContext } from "../shared/context";
 import type { Activity, Company, Contact, Deal } from "../shared/types";
 import { idSchema } from "../shared/validation";
@@ -40,6 +41,8 @@ export async function createCompany(input: CompanyInput): Promise<ActionResult<C
   if (!parsed.success) return fromZodError(parsed.error);
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  const locked = await checkFeature("crm");
+  if (locked) return locked;
 
   const { data, error } = await ctx.supabase
     .from("companies")
@@ -58,6 +61,8 @@ export async function updateCompany(id: string, input: CompanyInput): Promise<Ac
   if (!parsed.success) return fromZodError(parsed.error);
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  const locked = await checkFeature("crm");
+  if (locked) return locked;
 
   const { data, error } = await ctx.supabase
     .from("companies")
@@ -99,6 +104,8 @@ export async function createContact(input: ContactInput): Promise<ActionResult<C
   if (!parsed.success) return fromZodError(parsed.error);
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  const locked = await checkFeature("crm");
+  if (locked) return locked;
 
   const { data, error } = await ctx.supabase
     .from("contacts")
@@ -117,6 +124,8 @@ export async function updateContact(id: string, input: ContactInput): Promise<Ac
   if (!parsed.success) return fromZodError(parsed.error);
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  const locked = await checkFeature("crm");
+  if (locked) return locked;
 
   const { data, error } = await ctx.supabase
     .from("contacts")
@@ -158,6 +167,8 @@ export async function createDeal(input: DealInput): Promise<ActionResult<Deal>> 
   if (!parsed.success) return fromZodError(parsed.error);
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  const locked = await checkFeature("crm");
+  if (locked) return locked;
 
   const { data: first } = await ctx.supabase
     .from("deals")
@@ -193,6 +204,8 @@ export async function updateDeal(id: string, input: DealInput): Promise<ActionRe
   if (!parsed.success) return fromZodError(parsed.error);
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  const locked = await checkFeature("crm");
+  if (locked) return locked;
 
   const { data, error } = await ctx.supabase
     .from("deals")
@@ -216,6 +229,8 @@ export async function moveDeal(input: { id: string; stage_id: string; position: 
   if (!parsed.success) return fail("Invalid move.");
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  const locked = await checkFeature("crm");
+  if (locked) return locked;
 
   const { data, error } = await ctx.supabase
     .from("deals")
@@ -269,6 +284,10 @@ export async function createActivity(input: ActivityInput): Promise<ActionResult
   if (!parsed.success) return fromZodError(parsed.error);
   const ctx = await writerContext();
   if (!ctx) return fail(NO_PERMISSION);
+  if (parsed.data.contact_id || parsed.data.company_id || parsed.data.deal_id) {
+    const locked = await checkFeature("crm");
+    if (locked) return locked;
+  }
 
   const values = { ...parsed.data };
   // An interaction with a contact also belongs to their company's history.

@@ -26,6 +26,8 @@ export interface WidgetDef {
   module: "Overview" | "Tasks" | "Projects" | "CRM";
   defaultSize: WidgetSize;
   sizes: readonly WidgetSize[];
+  /** Paid feature the widget's data comes from (see src/lib/billing/plans.ts). */
+  feature?: "crm";
 }
 
 export const WIDGETS: Record<WidgetType, WidgetDef> = {
@@ -77,6 +79,7 @@ export const WIDGETS: Record<WidgetType, WidgetDef> = {
     module: "CRM",
     defaultSize: "md",
     sizes: ["sm", "md", "lg"],
+    feature: "crm",
   },
   "recent-activity": {
     title: "Recent activity",
@@ -91,6 +94,7 @@ export const WIDGETS: Record<WidgetType, WidgetDef> = {
     module: "CRM",
     defaultSize: "sm",
     sizes: ["sm", "md"],
+    feature: "crm",
   },
 };
 

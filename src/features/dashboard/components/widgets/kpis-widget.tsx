@@ -43,7 +43,7 @@ function Kpi({
   );
 }
 
-export function KpisWidget({ data, compact }: { data: DashboardData["kpis"]; compact: boolean }) {
+export function KpisWidget({ data, compact, hasCrm }: { data: DashboardData["kpis"]; compact: boolean; hasCrm: boolean }) {
   return (
     <div className={cn("grid gap-1", compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4")}>
       <Kpi
@@ -62,18 +62,18 @@ export function KpisWidget({ data, compact }: { data: DashboardData["kpis"]; com
         hint={data.projectsDueSoon ? `${data.projectsDueSoon} due within 7 days` : "None due this week"}
       />
       <Kpi
-        href="/crm?tab=pipeline"
+        href={hasCrm ? "/crm?tab=pipeline" : "/settings/billing"}
         icon={Handshake}
         label="Open pipeline"
-        value={formatCurrency(data.openPipeline, "USD", data.openPipeline >= 100_000)}
-        hint={`${data.openDeals} open ${data.openDeals === 1 ? "deal" : "deals"}`}
+        value={hasCrm ? formatCurrency(data.openPipeline, "USD", data.openPipeline >= 100_000) : "—"}
+        hint={hasCrm ? `${data.openDeals} open ${data.openDeals === 1 ? "deal" : "deals"}` : "CRM is on Pro and above"}
       />
       <Kpi
-        href="/crm?tab=pipeline"
+        href={hasCrm ? "/crm?tab=pipeline" : "/settings/billing"}
         icon={Trophy}
         label="Won this month"
-        value={formatCurrency(data.wonThisMonth, "USD", data.wonThisMonth >= 100_000)}
-        hint={`${data.wonDealsThisMonth} ${data.wonDealsThisMonth === 1 ? "deal" : "deals"} closed`}
+        value={hasCrm ? formatCurrency(data.wonThisMonth, "USD", data.wonThisMonth >= 100_000) : "—"}
+        hint={hasCrm ? `${data.wonDealsThisMonth} ${data.wonDealsThisMonth === 1 ? "deal" : "deals"} closed` : "Upgrade to track sales"}
       />
     </div>
   );

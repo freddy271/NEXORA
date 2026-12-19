@@ -17,6 +17,7 @@ export function DueLabel({
   if (!due) return null;
   return (
     <span
+      suppressHydrationWarning
       className={cn(
         "inline-flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground",
         !done && due.overdue && "text-red-600 dark:text-red-400",
@@ -25,7 +26,7 @@ export function DueLabel({
       )}
     >
       <CalendarClock className="size-3.5" />
-      {due.label}
+      <span suppressHydrationWarning>{due.label}</span>
     </span>
   );
 }

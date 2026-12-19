@@ -4,6 +4,8 @@ import { PageContainer } from "@/components/page-header";
 import { DashboardGrid } from "@/features/dashboard/components/dashboard-grid";
 import { DashboardWelcome } from "@/features/dashboard/components/welcome";
 import { getDashboardData, getDashboardLayout } from "@/features/dashboard/queries";
+import { hasFeature } from "@/lib/billing/entitlements";
+import { getCurrentBilling } from "@/lib/billing/server";
 import { canWrite, getModuleContext } from "@/features/shared/context";
 import { getLookups } from "@/features/shared/lookups";
 
@@ -11,7 +13,12 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const ctx = await getModuleContext();
-  const [layout, data, lookups] = await Promise.all([getDashboardLayout(ctx), getDashboardData(ctx), getLookups(ctx)]);
+  const [layout, data, lookups, billing] = await Promise.all([
+    getDashboardLayout(ctx),
+    getDashboardData(ctx),
+    getLookups(ctx),
+    getCurrentBilling(),
+  ]);
 
   return (
     <PageContainer className="max-w-7xl">
@@ -21,6 +28,7 @@ export default async function DashboardPage() {
         data={data}
         lookups={lookups}
         canEdit={canWrite(ctx.role)}
+        hasCrm={hasFeature(billing.plan, "crm")}
         headerSlot={
           <div className="space-y-1">
             <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>

@@ -1,6 +1,7 @@
 import { ArrowLeft, Factory, Globe, MapPin, Phone, StickyNote, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PlanGate } from "@/components/billing/plan-gate";
 import { PageContainer } from "@/components/page-header";
 import { notFound } from "next/navigation";
 
@@ -22,7 +23,15 @@ import { listTasks } from "@/features/tasks/queries";
 
 export const metadata: Metadata = { title: "Company" };
 
-export default async function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
+export default function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <PlanGate feature="crm" page={{ title: "CRM", description: "Customers, leads and your sales pipeline." }}>
+      <CompanyPageContent params={params} />
+    </PlanGate>
+  );
+}
+
+async function CompanyPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
 

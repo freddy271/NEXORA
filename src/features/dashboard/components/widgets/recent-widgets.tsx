@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 import { OptionBadge } from "../../../shared/components/option-badge";
-import { formatRelative, fullName, initials } from "../../../shared/format";
+import { RelativeTime } from "../../../shared/components/relative-time";
+import { fullName, initials } from "../../../shared/format";
 import { LIFECYCLE_STAGE, type ActivityType } from "../../../shared/options";
 import type { DashboardData } from "../../types";
 import { WidgetEmpty } from "../widget-card";
@@ -31,7 +32,7 @@ export function RecentActivityWidget({ activities }: { activities: DashboardData
               <span className="block truncate text-sm">{a.subject}</span>
               <span className="block truncate text-xs text-muted-foreground">
                 {a.context ? `${a.context} · ` : ""}
-                {formatRelative(a.occurred_at)}
+                <RelativeTime value={a.occurred_at} />
               </span>
             </span>
           </>
@@ -80,7 +81,7 @@ export function RecentContactsWidget({ contacts }: { contacts: DashboardData["re
                 <span className="block truncate text-sm">{name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {c.job_title ? `${c.job_title} · ` : ""}
-                  {formatRelative(c.created_at)}
+                  <RelativeTime value={c.created_at} />
                 </span>
               </span>
               <OptionBadge option={LIFECYCLE_STAGE.get(c.lifecycle_stage)} />

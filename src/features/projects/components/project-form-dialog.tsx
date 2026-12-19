@@ -189,17 +189,19 @@ export function ProjectFormDialog({
                   onChange={(e) => set("due_date", e.target.value)}
                 />
               </Field>
-              <Field label="Client" htmlFor="project-company">
-                <OptionSelect
-                  id="project-company"
-                  nullable
-                  noneLabel="No client"
-                  placeholder="No client"
-                  value={form.company_id}
-                  options={lookups.companies.map((c) => ({ value: c.id, label: c.name }))}
-                  onChange={(v) => set("company_id", v)}
-                />
-              </Field>
+              {lookups.companies.length || form.company_id ? (
+                <Field label="Client" htmlFor="project-company">
+                  <OptionSelect
+                    id="project-company"
+                    nullable
+                    noneLabel="No client"
+                    placeholder="No client"
+                    value={form.company_id}
+                    options={lookups.companies.map((c) => ({ value: c.id, label: c.name }))}
+                    onChange={(v) => set("company_id", v)}
+                  />
+                </Field>
+              ) : null}
               <Field label="Owner" htmlFor="project-owner" hint={isEdit ? undefined : "Defaults to you"}>
                 <OptionSelect
                   id="project-owner"

@@ -17,7 +17,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { MemberAvatar } from "../../shared/components/member-avatar";
 import { OptionBadge } from "../../shared/components/option-badge";
-import { formatRelative, fullName, initials } from "../../shared/format";
+import { RelativeTime } from "../../shared/components/relative-time";
+import { fullName, initials } from "../../shared/format";
 import { LIFECYCLE_STAGE } from "../../shared/options";
 import type { Company, Contact, Member } from "../../shared/types";
 
@@ -116,7 +117,7 @@ export function ContactsTable({
                 <TableCell className="hidden lg:table-cell">
                   {c.owner_id ? <MemberAvatar member={members.get(c.owner_id)} /> : <span className="text-muted-foreground">—</span>}
                 </TableCell>
-                <TableCell className="hidden text-muted-foreground xl:table-cell">{formatRelative(c.created_at)}</TableCell>
+                <TableCell className="hidden text-muted-foreground xl:table-cell"><RelativeTime value={c.created_at} /></TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {canEdit ? (
                     <DropdownMenu>

@@ -192,34 +192,38 @@ export function TaskFormDialog({
                   onChange={(v) => set("project_id", v)}
                 />
               </Field>
-              <Field label="Contact" htmlFor="task-contact">
-                <OptionSelect
-                  id="task-contact"
-                  nullable
-                  noneLabel="No contact"
-                  placeholder="No contact"
-                  value={form.contact_id}
-                  options={lookups.contacts.map((c) => ({ value: c.id, label: fullName(c.first_name, c.last_name) }))}
-                  onChange={(v) => {
-                    set("contact_id", v);
-                    // Fill the company from the contact when none is chosen yet.
-                    const contact = lookups.contacts.find((c) => c.id === v);
-                    if (contact?.company_id && !form.company_id) set("company_id", contact.company_id);
-                  }}
-                />
-              </Field>
-              <Field label="Company" htmlFor="task-company">
-                <OptionSelect
-                  id="task-company"
-                  nullable
-                  noneLabel="No company"
-                  placeholder="No company"
-                  value={form.company_id}
-                  options={lookups.companies.map((c) => ({ value: c.id, label: c.name }))}
-                  onChange={(v) => set("company_id", v)}
-                />
-              </Field>
-              {lookups.deals.length ? (
+              {lookups.contacts.length || form.contact_id ? (
+                <Field label="Contact" htmlFor="task-contact">
+                  <OptionSelect
+                    id="task-contact"
+                    nullable
+                    noneLabel="No contact"
+                    placeholder="No contact"
+                    value={form.contact_id}
+                    options={lookups.contacts.map((c) => ({ value: c.id, label: fullName(c.first_name, c.last_name) }))}
+                    onChange={(v) => {
+                      set("contact_id", v);
+                      // Fill the company from the contact when none is chosen yet.
+                      const contact = lookups.contacts.find((c) => c.id === v);
+                      if (contact?.company_id && !form.company_id) set("company_id", contact.company_id);
+                    }}
+                  />
+                </Field>
+              ) : null}
+              {lookups.companies.length || form.company_id ? (
+                <Field label="Company" htmlFor="task-company">
+                  <OptionSelect
+                    id="task-company"
+                    nullable
+                    noneLabel="No company"
+                    placeholder="No company"
+                    value={form.company_id}
+                    options={lookups.companies.map((c) => ({ value: c.id, label: c.name }))}
+                    onChange={(v) => set("company_id", v)}
+                  />
+                </Field>
+              ) : null}
+              {lookups.deals.length || form.deal_id ? (
                 <Field label="Deal" htmlFor="task-deal" className="sm:col-span-2">
                   <OptionSelect
                     id="task-deal"

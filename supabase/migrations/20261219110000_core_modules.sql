@@ -2,7 +2,8 @@
 -- Core business modules: CRM (companies, contacts, deal stages, deals,
 -- activities), Projects, Tasks and per-user dashboard layouts.
 --
--- Depends on 20261219000000_foundation.sql:
+-- Depends on 20261219000000_foundation.sql and 20261219100000_billing.sql
+-- (public.workspace_plan). From the foundation:
 --   public.workspaces, public.workspace_members, public.profiles,
 --   public.is_workspace_member(uuid), public.has_workspace_role(uuid, text[])
 --
@@ -397,11 +398,12 @@ alter table public.tasks             enable row level security;
 alter table public.activities        enable row level security;
 alter table public.dashboard_layouts enable row level security;
 
+-- Projects and tasks: every plan.
 do $$
 declare
   t text;
 begin
-  foreach t in array array['companies', 'contacts', 'deals', 'projects', 'tasks', 'activities']
+  foreach t in array array['projects', 'tasks']
   loop
     execute format(
       'create policy "%1$s_select" on public.%1$I for select to authenticated
@@ -419,6 +421,88 @@ begin
   end loop;
 end;
 $$;
+
+-- CRM records: creating and editing needs a paid plan (feature "crm" in
+-- src/lib/billing/plans.ts). After a downgrade the data stays readable and
+-- deletable, so nothing is held hostage.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['companies', 'contacts', 'deals']
+  loop
+    execute format(
+      'create policy "%1$s_select" on public.%1$I for select to authenticated
+         using (public.is_workspace_member(workspace_id))', t);
+    execute format(
+      'create policy "%1$s_insert" on public.%1$I for insert to authenticated
+         with check (public.can_write_workspace(workspace_id)
+                     and public.workspace_plan(workspace_id) <> ''free'')', t);
+    execute format(
+      'create policy "%1$s_update" on public.%1$I for update to authenticated
+         using (public.can_write_workspace(workspace_id))
+         with check (public.can_write_workspace(workspace_id)
+                     and public.workspace_plan(workspace_id) <> ''free'')', t);
+    execute format(
+      'create policy "%1$s_delete" on public.%1$I for delete to authenticated
+         using (public.can_write_workspace(workspace_id))', t);
+  end loop;
+end;
+$$;
+
+-- Activities: notes on projects are available on every plan; interactions
+-- logged against CRM records need a paid plan.
+create policy "activities_select" on public.activities for select to authenticated
+  using (public.is_workspace_member(workspace_id));
+create policy "activities_insert" on public.activities for insert to authenticated
+  with check (
+    public.can_write_workspace(workspace_id)
+    and (
+      public.workspace_plan(workspace_id) <> 'free'
+      or (contact_id is null and company_id is null and deal_id is null)
+    )
+  );
+create policy "activities_update" on public.activities for update to authenticated
+  using (public.can_write_workspace(workspace_id))
+  with check (public.can_write_workspace(workspace_id));
+create policy "activities_delete" on public.activities for delete to authenticated
+  using (public.can_write_workspace(workspace_id));
+
+-- Plan limit on projects (Free: 3), mirroring PLANS.free.limits.projects in
+-- src/lib/billing/plans.ts. Keep the two in sync. Server actions check the
+-- same limit first to show a friendly upgrade message.
+create or replace function public.enforce_project_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  max_projects integer;
+  current_count integer;
+begin
+  -- Rows the caller may not write are rejected by RLS right after this
+  -- trigger; skip them here so the count is never revealed to outsiders.
+  -- (Service-role writes have no auth.uid() and are not limited.)
+  if not public.can_write_workspace(new.workspace_id) then
+    return new;
+  end if;
+  max_projects := case public.workspace_plan(new.workspace_id) when 'free' then 3 else null end;
+  if max_projects is null then
+    return new;
+  end if;
+  -- Serialize concurrent inserts for the same workspace.
+  perform pg_advisory_xact_lock(hashtext('project_limit:' || new.workspace_id::text));
+  select count(*) into current_count from public.projects where workspace_id = new.workspace_id;
+  if current_count >= max_projects then
+    raise exception 'Project limit reached for this plan (% projects)', max_projects
+      using errcode = 'P0001', hint = 'plan_limit';
+  end if;
+  return new;
+end;
+$$;
+create trigger projects_enforce_limit before insert on public.projects
+  for each row execute function public.enforce_project_limit();
 
 -- Pipeline configuration is an admin concern.
 create policy "deal_stages_select" on public.deal_stages for select to authenticated

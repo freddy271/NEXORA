@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { fail, fromDbError, fromZodError, ok, type ActionResult } from "../shared/action-result";
+import { checkProjectLimit } from "../shared/billing";
 import { canWrite, getModuleContext } from "../shared/context";
 import type { Project } from "../shared/types";
 import { idSchema } from "../shared/validation";
@@ -24,6 +25,8 @@ export async function createProject(input: ProjectInput): Promise<ActionResult<P
 
   const ctx = await getModuleContext();
   if (!canWrite(ctx.role)) return fail(NO_PERMISSION);
+  const limited = await checkProjectLimit(ctx);
+  if (limited) return limited;
 
   const { data, error } = await ctx.supabase
     .from("projects")
